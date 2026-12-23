@@ -1,0 +1,129 @@
+version: 2
+design:
+  frame: m15
+  style: regular
+  colors: null
+  hybrid: null
+  legendary: null
+  enchantment: null
+  snow: null
+  layout: null
+  faceIcons: null
+name: ""
+cost: ""
+type: ""
+rules: ""
+flavor: ""
+pt: ""
+loyalty: ""
+adventure: null
+back: null
+info:
+  set: ""
+  number: ""
+  rarity: common
+  rarityText: null
+  language: EN
+  artist: ""
+art: []
+misc:
+  pieces:
+    frame: null
+    title: null
+    rules: null
+    pinline: null
+    pt: null
+    crown: null
+  setSymbol: null
+  watermark: null
+  watermarkOpacity: 0.4
+  colorIndicator: null
+  stamp: null
+  italicReminders: true
+  hideReminders: false
+  flavorBar: true
+  rulesSizeOffset: 0.0
+  note: ""
+  labels:
+    legal: null
+  hideFrame: false
+  squareCorners: false
+  background: null
+  textStyles: {}
+layers: {}
+# A picture and a text style at their defaults:
+version: 2
+design:
+  frame: m15
+  style: regular
+  colors: null
+  hybrid: null
+  legendary: null
+  enchantment: null
+  snow: null
+  layout: null
+  faceIcons: null
+name: ""
+cost: ""
+type: ""
+rules: ""
+flavor: ""
+pt: ""
+loyalty: ""
+adventure: null
+back: null
+info:
+  set: ""
+  number: ""
+  rarity: common
+  rarityText: null
+  language: EN
+  artist: ""
+art:
+- source: a.png
+  placement: behind-frame
+  x: 0.0
+  y: 0.0
+  scale: 1.0
+  rotation: 0.0
+  mirrored: false
+  opacity: 1.0
+  hue: 0.0
+  saturation: 1.0
+  brightness: 1.0
+  contrast: 1.0
+  blur: 0.0
+  colorize: false
+  grayscale: false
+  layers: null
+misc:
+  pieces:
+    frame: null
+    title: null
+    rules: null
+    pinline: null
+    pt: null
+    crown: null
+  setSymbol: null
+  watermark: null
+  watermarkOpacity: 0.4
+  colorIndicator: null
+  stamp: null
+  italicReminders: true
+  hideReminders: false
+  flavorBar: true
+  rulesSizeOffset: 0.0
+  note: ""
+  labels:
+    legal: null
+  hideFrame: false
+  squareCorners: false
+  background: null
+  textStyles:
+    name:
+      color: null
+      outline: null
+      outlineColor: null
+      shadow: null
+      shadowColor: null
+layers: {}
