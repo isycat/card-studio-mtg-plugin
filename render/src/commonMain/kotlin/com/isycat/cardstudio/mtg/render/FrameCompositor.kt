@@ -45,6 +45,7 @@ class FrameCompositor(
      * them arrives, not again on each arrival.
      */
     fun compose(layers: List<FrameLayer>): Image? {
+        if (layers.isEmpty()) return null
         locked(cache) { if (cache.containsKey(layers)) return cache[layers] }
         if (!allHere(layers)) return null
         val lock = building.getOrPut(layers) { Any() }

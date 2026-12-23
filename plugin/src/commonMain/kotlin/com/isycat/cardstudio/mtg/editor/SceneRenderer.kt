@@ -1,6 +1,8 @@
 package com.isycat.cardstudio.mtg.editor
 
+import com.isycat.cardstudio.kit.platform.oneThread
 import com.isycat.cardstudio.kit.platform.pause
+import com.isycat.cardstudio.kit.platform.pauseWhenDue
 import com.isycat.cardstudio.mtg.model.Face
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.render.CardRenderer
@@ -13,12 +15,24 @@ class BuiltScene(val card: MtgCard, val scene: CardScene, val frameMissing: Bool
 class SceneRenderer(private val art: ArtStore) {
     private val renderer = CardRenderer(art.pack)
 
-    /** Stacks [card]'s [face]'s frame, pausing between its layers, so [build] doesn't have to. */
-    suspend fun prepare(card: MtgCard, face: Face) = renderer.prepare(card, face, ::pause)
+    // The card and face [prepare] laid out last and their scene, until [build] takes it.
+    private var prepared: Triple<MtgCard, Face, CardScene>? = null
+
+    /**
+     * Stacks [card]'s [face]'s frame, pausing between its layers, so [build], which comes next, doesn't have to; and lays
+     * the face out for it where the app has one thread.
+     */
+    suspend fun prepare(card: MtgCard, face: Face) {
+        renderer.prepare(card, face, ::pause)
+        if (!oneThread) return
+        pause()
+        prepared = Triple(card, face, renderer.sceneInPieces(card, art, face, pauseWhenDue()))
+    }
 
     /** [card]'s [face] laid out and drawn. */
     fun build(card: MtgCard, face: Face = Face.FRONT): BuiltScene {
-        val scene = renderer.scene(card, art, face = face)
+        val scene = prepared?.takeIf { it.first === card && it.second == face }?.third ?: renderer.scene(card, art, face = face)
+        prepared = null
         val shown = card.face(face)
         val frameMissing = !shown.misc.hideFrame && scene.missing.any { it.startsWith(FRAMES) }
         return BuiltScene(shown, scene, frameMissing)

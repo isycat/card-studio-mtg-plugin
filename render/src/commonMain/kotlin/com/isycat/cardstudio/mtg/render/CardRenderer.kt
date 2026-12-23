@@ -2,10 +2,10 @@ package com.isycat.cardstudio.mtg.render
 
 import androidx.compose.ui.geometry.Size
 import com.isycat.cardstudio.kit.io.LocalFile
-import com.isycat.cardstudio.kit.pictures.pictureName
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.currentYear
 import com.isycat.cardstudio.kit.platform.getOrPut
+import com.isycat.cardstudio.kit.platform.inOneGo
 import com.isycat.cardstudio.kit.platform.toRadians
 import com.isycat.cardstudio.mtg.model.Adventure
 import com.isycat.cardstudio.mtg.model.ArtLayer
@@ -104,27 +104,46 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
      * [whole]'s [face] laid out (the back face of a double-faced card on the back's frame), with its own pictures (art,
      * and a set symbol or watermark of its own) from [images].
      */
-    fun scene(whole: MtgCard, images: ImageSource, year: Int = currentYear(), face: Face = Face.FRONT): CardScene {
+    fun scene(whole: MtgCard, images: ImageSource, year: Int = currentYear(), face: Face = Face.FRONT): CardScene =
+        inOneGo { pause -> laidOut(whole, images, year, face, pause) }
+
+    /** [scene], with a [pause] after each part laid out. */
+    suspend fun sceneInPieces(whole: MtgCard, images: ImageSource, face: Face, pause: suspend () -> Unit): CardScene =
+        laidOut(whole, images, currentYear(), face, pause)
+
+    private suspend fun laidOut(whole: MtgCard, images: ImageSource, year: Int, face: Face, pause: suspend () -> Unit): CardScene {
         val scene = partsOf(whole, face)
+        pause()
         val card = scene.card
         card.misc.background?.let(::parseColor)?.let { color ->
             scene.add(CardElement.BACKGROUND, FULL) { it.drawRect(FULL, Paint().apply { this.color = color }) }
         }
-        art(scene, images, ArtPlacement.BEHIND_FRAME)
+        CardPictures.add(scene, images, ArtPlacement.BEHIND_FRAME)
+        pause()
         // A planeswalker's abilities and a station's thresholds are laid out first: a planeswalker's bands go over the
         // art, under the frame, and a station's over the frame's see-through text box.
         val walker = if (isPlaneswalker(card)) abilities(card) else null
         val station = if (CardLayouts.of(card) == CardLayouts.STATION) thresholds(card) else null
+        pause()
         bands(scene, walker)
+        pause()
         frame(scene, images)
+        pause()
         stationBands(scene, station)
-        art(scene, images, ArtPlacement.ABOVE_FRAME)
+        pause()
+        CardPictures.add(scene, images, ArtPlacement.ABOVE_FRAME)
+        pause()
         marks.watermark(scene, images)?.let { (bounds, draw) -> scene.add(CardElement.WATERMARK, bounds, draw = draw) }
+        pause()
         title(scene, images)
+        pause()
         val hasPt = layoutText(scene, walker, station)
+        pause()
         if (hasPt && walker == null) pt(scene) else scene.ptSlot(printsPt(card))
+        pause()
         info(scene, year, hasPt)
-        art(scene, images, ArtPlacement.ABOVE_TEXT)
+        pause()
+        CardPictures.add(scene, images, ArtPlacement.ABOVE_TEXT)
         val clip = if (card.misc.squareCorners) null else PathBuilder().addRRect(CORNERS, PathDirection.CLOCKWISE, 0).detach()
         return CardScene(
             Size(CardSize.WIDTH, CardSize.HEIGHT),
@@ -209,61 +228,6 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
         return layout in CardLayouts.MODERN || layout == CardLayouts.SAGA_CREATURE || layout in CardLayouts.TWO_SPELLS
     }
 
-    /** The pictures placed at [placement], in the card's order. */
-    private fun art(scene: SceneParts, images: ImageSource, placement: ArtPlacement) = scene.card.art.forEachIndexed { i, a ->
-        if (a.placement != placement || a.hidden) return@forEachIndexed
-        val image = images.image(a.source) ?: return@forEachIndexed
-        val placed = placerOf(scene, a, image)
-        val carried = carried(scene, placement, placed)
-        val extended = extension(scene, placement, placed)
-        val tags = a.layers ?: scene.card.tagsOf(CardElement.ART)
-        val clip = clipOf(scene, a)
-        val reach = extended ?: carried?.let { TextBox.union(placed.bounds, it) } ?: placed.bounds
-        val bounds = reach.intersect(clip) ?: return@forEachIndexed
-        scene.add(CardElement.ART, bounds, key = "art:$i", label = pictureName(i, scene.card.art.size), tags = tags) { c ->
-            val n = c.save()
-            c.clipRect(clip)
-            extended?.let { placed.drawExtended(c, image, it) }
-            placed.draw(c, image)
-            carried?.let { placed.drawCarried(c, image, it) }
-            c.restoreToCount(n)
-        }
-    }
-
-    // A planeswalker's picture under the frame that ends above the abilities (the window's art alone) is carried on down
-    // behind them from its foot.
-    private fun carried(scene: SceneParts, placement: ArtPlacement, placed: ArtPlacer) =
-        if (CardLayouts.of(scene.card) == CardLayouts.PLANESWALKER && placement == ArtPlacement.BEHIND_FRAME) {
-            placed.carryTo(PlaneswalkerLayout.ART.bottom)
-        } else {
-            null
-        }
-
-    // A split card's picture keeps to its half.
-    private fun clipOf(scene: SceneParts, a: ArtLayer) =
-        if (CardLayouts.of(scene.card) == CardLayouts.SPLIT) SplitLayout.of(scene.card).let { it.clip(it.of(a)) } else FULL
-
-    // A station's or a battle's picture under the frame that covers its window alone (an art crop) is carried on,
-    // mirrored, over the whole card, where the frame shows it round its boxes, and so is one under a see-through frame
-    // ([SeeThroughFrames]), which shows it.
-    private fun extension(scene: SceneParts, placement: ArtPlacement, placed: ArtPlacer): Rect? {
-        val under = CardLayouts.of(scene.card) in EXTENDED || SeeThroughFrames.applies(scene.card)
-        val behind = under && placement == ArtPlacement.BEHIND_FRAME
-        return if (behind) placed.extendTo(FULL) else null
-    }
-
-    // Where [a]'s picture [image] goes. A room's, battle's or split card's picture reads with the card turned as its text
-    // does (on its side, or an aftermath card's top half upright); a split card's picture of both halves shows its half's, the left
-    // or right of it ([SplitLayout.Halves.cut]); a planeswalker's or station's runs down from the top of its art window.
-    private fun placerOf(scene: SceneParts, a: ArtLayer, image: org.jetbrains.skia.Image): ArtPlacer {
-        val layout = CardLayouts.of(scene.card)
-        val halves = SplitLayout.of(scene.card).takeIf { layout == CardLayouts.SPLIT }
-        val turn =
-            halves?.of(a)?.turn?.degrees ?: if (layout == CardLayouts.ROOM || layout == CardLayouts.BATTLE) -RoomLayout.QUARTER else 0f
-        val (srcLeft, width) = halves?.takeIf { a.bothHalves }?.cut(a, image.width.toFloat()) ?: (0f to image.width.toFloat())
-        return ArtPlacer(a, width, image.height.toFloat(), artBox(scene, a), turn, srcLeft, fromTop = layout in WINDOWED)
-    }
-
     /**
      * The stacked frame, and the pictures that sit over its border but under its boxes. With any such picture, the frame
      * is two parts: the border and the frame around the art under the picture, the boxes, crown and stamp over it.
@@ -282,7 +246,7 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
             }
         }
         add(outer, "Frame border")
-        art(scene, images, ArtPlacement.ABOVE_BORDER)
+        CardPictures.add(scene, images, ArtPlacement.ABOVE_BORDER)
         add(boxes, if (splits(card)) "Frame boxes" else CardElement.FRAME.displayName)
     }
 
@@ -547,20 +511,6 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
     }
 
     private fun isPlaneswalker(card: MtgCard) = CardLayouts.of(card) == CardLayouts.PLANESWALKER
-
-    // The box [a] is fitted to: a split card's half's, or the layout's. A planeswalker's or station's picture fits its art
-    // window, as printed, and one as tall as the card runs on down from its top.
-    private fun artBox(scene: SceneParts, a: ArtLayer) = when (CardLayouts.of(scene.card)) {
-        CardLayouts.SPLIT -> SplitLayout.of(scene.card).of(a).art
-        CardLayouts.PLANESWALKER -> PlaneswalkerLayout.of(scene.card).window
-        CardLayouts.SAGA -> SagaLayout.ART
-        CardLayouts.SAGA_CREATURE -> SagaLayout.Creature.ART
-        CardLayouts.STATION -> StationLayout.WINDOW
-        in CardLayouts.CASE_FRAME -> CaseLayout.ART
-        CardLayouts.ROOM -> RoomLayout.ART
-        CardLayouts.BATTLE -> BattleLayout.ART
-        else -> scene.geometry.art
-    }
 
     /** The title bar's mana cost and name, and the type line's set symbol and type. */
     private fun title(scene: SceneParts, images: ImageSource) {
@@ -893,12 +843,6 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
         private const val BYTE_MASK = 0xFFL
 
         internal val FULL = Rect.makeWH(CardSize.WIDTH, CardSize.HEIGHT)
-
-        // The layouts whose picture fits its art window and runs down from the window's top.
-        private val WINDOWED = setOf(CardLayouts.PLANESWALKER, CardLayouts.STATION)
-
-        // The layouts whose frame shows the picture round its boxes, past the art window an art crop covers.
-        private val EXTENDED = setOf(CardLayouts.STATION, CardLayouts.BATTLE)
         private val CORNERS = RRect.makeXYWH(0f, 0f, CardSize.WIDTH, CardSize.HEIGHT, CORNER_RADIUS)
     }
 }
