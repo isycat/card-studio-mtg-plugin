@@ -14,6 +14,7 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.junit.jupiter.api.Tag
 import java.io.File
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
@@ -28,6 +29,9 @@ import kotlin.test.Test
  */
 @Tag("calibration")
 class FrameAudit {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     @Test
     fun auditFrames() {
         val dir = System.getProperty("mtg.auditDir")?.let(::File)?.takeIf { it.isDirectory } ?: return
