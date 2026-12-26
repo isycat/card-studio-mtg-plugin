@@ -5,9 +5,10 @@ import androidx.compose.runtime.Composable
 import com.isycat.cardstudio.generator.GeneratorHost
 import com.isycat.cardstudio.kit.editor.SessionGenerator
 import com.isycat.cardstudio.kit.platform.pause
-import com.isycat.cardstudio.kit.ui.WhenBundledFilesReady
+import com.isycat.cardstudio.kit.ui.WhenMTG_FILESReady
 import com.isycat.cardstudio.mtg.editor.EditorActions
 import com.isycat.cardstudio.mtg.model.CardCodec
+import com.isycat.cardstudio.mtg.model.MTG_FILES
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.render.FrameCuts
 import com.isycat.cardstudio.mtg.render.FrameGrades
@@ -28,7 +29,7 @@ class MtgGenerator(newSession: (GeneratorHost) -> EditorSession = { EditorSessio
 
     // The fonts, symbols, masks and frame grades the editor starts with are the platform's to have ready first.
     @Composable
-    override fun WhenReady(content: @Composable () -> Unit) = WhenBundledFilesReady("mtg/", ::parse, content)
+    override fun WhenReady(content: @Composable () -> Unit) = WhenMTG_FILESReady("mtg/", ::parse, content)
 
     private suspend fun parse() {
         pause()

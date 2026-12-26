@@ -1,7 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
-import com.isycat.cardstudio.kit.io.BasicsStore
-import com.isycat.cardstudio.kit.io.BundledFiles
+import com.isycat.cardstudio.mtg.model.MTG_FILES
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,8 +9,7 @@ import kotlin.test.assertTrue
 class WebPackTest {
     // What the plugin bundles, by its names in the pack: the pack has them too, the masks every frame needs among them.
     private val bundled: Set<String> =
-        BasicsStore.shared.files(checkNotNull(BundledFiles.basics("mtg/"))).keys
-            .filter { it.startsWith(ASSETS) }.map { it.removePrefix(ASSETS) }.toSet()
+        MTG_FILES.paths.filter { it.startsWith(ASSETS) }.map { it.removePrefix(ASSETS) }.toSet()
 
     // Pictures only the pack has.
     private val packOnly = setOf("img/frames/m15/new/w.png", "img/frames/m15/aftermath/w.png", "img/setSymbols/official/dsk-r.svg")

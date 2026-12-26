@@ -1,11 +1,11 @@
 package com.isycat.cardstudio.mtg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.RecentlyUsed
 import com.isycat.cardstudio.kit.platform.getOrPut
 import com.isycat.cardstudio.kit.platform.locked
 import com.isycat.cardstudio.kit.platform.systemTypeface
+import com.isycat.cardstudio.mtg.model.MTG_FILES
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontEdging
@@ -62,7 +62,7 @@ object Fonts {
     /** The bundled font [name], or null when there isn't one. */
     fun typeface(name: String): Typeface? = typefaces.getOrPut(name) {
         val file = FILES[name] ?: return@getOrPut Loaded(null)
-        val bytes = BundledFiles.read("mtg/fonts/$file")
+        val bytes = MTG_FILES.read("mtg/fonts/$file")
         Loaded(bytes?.let { runCatching { FontMgr.default.makeFromData(Data.makeFromBytes(it)) }.getOrNull() })
     }.typeface
 

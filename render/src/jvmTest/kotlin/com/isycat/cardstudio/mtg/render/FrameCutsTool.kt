@@ -1,9 +1,10 @@
 package com.isycat.cardstudio.mtg.render
 
-import org.junit.jupiter.api.Tag
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
+import org.junit.jupiter.api.Tag
+import toolkit.files.FilePath
 
 /**
  * The frame cutter: draws every layer a frame can have ([FrameCombinations]) once, from the pack's own pictures
@@ -34,7 +35,7 @@ class FrameCutsTool {
         if (System.getProperty("mtg.cutsCount") != null) return
 
         val dir = File(out, FrameCuts.DIR).apply { mkdirs() }
-        val pack = AssetPack.of(assets)
+        val pack = AssetPack.of(FilePath.of(assets.path))
         val cutters = HashMap<String, FrameCutter>()
         val cuts = HashMap<String, FrameCuts.Cut>()
         val missing = mutableListOf<String>()

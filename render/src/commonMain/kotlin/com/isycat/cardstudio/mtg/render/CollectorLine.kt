@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.mtg.model.Labels
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.TextStyle
@@ -96,7 +97,7 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
             // the brush.
             if (letter.isNotEmpty()) x += add(letter, numbers, x, top) + M15Layout.INFO_NUMBER_GAP
             if (number.isNotEmpty()) {
-                x = maxOf(x, M15Layout.INFO_NUMBER_INK_X - numbers.font.measureText(number.take(1)).left)
+                x = maxOf(x, M15Layout.INFO_NUMBER_INK_X - numbers.font.inkOf(number.take(1)).left)
                 x += tracked(number, numbers, x, top, M15Layout.NUMBER_TRACKING)
             }
             if (note.isNotEmpty()) add(note, numbers, maxOf(x + space, brushX), top)
@@ -130,11 +131,11 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
     // The language after the set code: its ink where printed cards start it (or further on, after a long code), and
     // the bullet halfway between the code's ink and the language's. Where the language ends.
     private fun language(language: String, face: Face, set: String, baseline: Float): Float {
-        val setInk = M15Layout.INFO_X + face.font.measureText(set).right
-        val bullet = face.font.measureText(BULLET)
+        val setInk = M15Layout.INFO_X + face.font.inkOf(set).right
+        val bullet = face.font.inkOf(BULLET)
         val inkAt = maxOf(M15Layout.INFO_LANGUAGE_X, setInk + bullet.width + 2 * M15Layout.INFO_BULLET_SPACE)
         add(BULLET, face, (setInk + inkAt) / 2 - (bullet.left + bullet.right) / 2, baseline)
-        val at = inkAt - face.font.measureText(language).left
+        val at = inkAt - face.font.inkOf(language).left
         return at + add(language, face, at, baseline)
     }
 

@@ -6,6 +6,9 @@ import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.importers.CardImporters
 import com.isycat.cardstudio.mtg.render.frame.FrameLayer
 import com.isycat.cardstudio.mtg.render.frame.SagaFrames
+import java.io.File
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -13,9 +16,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.junit.jupiter.api.Tag
-import java.io.File
-import kotlin.test.BeforeTest
-import kotlin.test.Test
+import toolkit.files.FilePath
 
 /**
  * Records, for every card under `mtg.auditDir` that has a scan beside it, which frame piece shows at each pixel of its
@@ -38,8 +39,8 @@ class FrameAudit {
         val out = System.getProperty("mtg.auditOut")?.let(::File) ?: return
         val assets = System.getenv("MTG_ASSETS")?.let(::File) ?: return
         out.mkdirs()
-        val pack = AssetPack.of(assets)
-        val auditor = Auditor(CardRenderer(pack, FrameGrades.NONE), FrameCutter(pack, FrameGrades.NONE))
+        val pack = AssetPack.of(FilePath.of(assets.path))
+        val auditor = Auditor(pack, CardRenderer(pack, FrameGrades.NONE), FrameCutter(pack, FrameGrades.NONE))
         dir.walk().filter { it.isFile && (it.extension == "mtgcard" || it.extension == "json") }.sortedBy { it.path }.forEach { f ->
             val card = runCatching { cardOf(f) }.getOrNull() ?: return@forEach
             facesOf(card).filter { scanOf(f, it) != null }.forEach { face ->
@@ -51,9 +52,9 @@ class FrameAudit {
     }
 
     /** Draws a card's face without grades and works out which frame piece shows where. */
-    private class Auditor(private val renderer: CardRenderer, private val frames: FrameCutter) {
+    private class Auditor(private val pack: AssetPack, private val renderer: CardRenderer, private val frames: FrameCutter) {
         fun audit(card: MtgCard, face: Face, cardDir: File, to: File) {
-            val scene = renderer.scene(card, cardDir, year = YEAR, face = face)
+            val scene = renderer.scene(card, FolderPictures(pack, cardDir), YEAR, face)
             File(to.path + ".png").writeBytes(CardExport.png(CardExport.draw(scene, height = H)))
             val owners = Owners()
             // What's drawn over the frame, top first: the chapter badges own what they cover, the rest only hides the frame.
@@ -113,7 +114,7 @@ class FrameAudit {
 
     // The card in [f], each face's web artwork swapped for the picture saved beside it.
     private fun cardOf(f: File): MtgCard {
-        val card = if (f.extension == "json") CardImporters.import(f.readText()).card else CardCodec.read(f)
+        val card = if (f.extension == "json") CardImporters.import(f.readText()).card else CardCodec.decode(f.readText())
         fun MtgCard.withArt(art: File?) = if (art == null) {
             this
         } else {
