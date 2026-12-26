@@ -91,13 +91,18 @@ object CardCodec :
      */
     override fun withWholePaths(card: MtgCard, folder: FilePath): MtgCard {
         fun whole(path: String) = wholePath(path, folder)
-        fun picture(value: String?) = value?.let { if (PICTURE.containsMatchIn(it)) whole(it) else it }
         return card.copy(
             art = card.art.map { it.copy(source = whole(it.source)) },
-            misc = card.misc.copy(setSymbol = picture(card.misc.setSymbol), watermark = picture(card.misc.watermark)),
+            misc = card.misc.copy(setSymbol = card.misc.setSymbol?.let(::whole), watermark = card.misc.watermark?.let(::whole)),
             back = card.back?.let { withWholePaths(it, folder) },
         )
     }
+
+    /** True when a set symbol or watermark is a picture, rather than a name (`guild-boros`) or a set's code (`DSK`). */
+    fun isPicture(value: String): Boolean =
+        isWeb(value) || isEmbedded(value) || PICTURE.containsMatchIn(value) || '/' in value || '\\' in value
+
+    override fun isFile(path: String): Boolean = super.isFile(path) && isPicture(path)
 
     private val PICTURE = Regex("""\.(png|jpe?g|webp|bmp|gif|svg)$""", RegexOption.IGNORE_CASE)
 }

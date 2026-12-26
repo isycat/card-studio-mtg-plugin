@@ -16,10 +16,10 @@ class CardFaces(private val editor: CardEditor) {
     private var asked by mutableStateOf(Face.FRONT)
 
     /** The face being shown and edited: the back of a double-faced card when it's picked, else the front. */
-    val showing: Face get() = if (asked == Face.BACK && editor.card?.back != null) Face.BACK else Face.FRONT
+    val showing: Face get() = if (asked == Face.BACK && editor.card.back != null) Face.BACK else Face.FRONT
 
     /** True when the open card has a back face. */
-    val doubleFaced: Boolean get() = editor.card?.back != null
+    val doubleFaced: Boolean get() = editor.card.back != null
 
     /** Shows and edits [face] of a double-faced card. */
     fun show(face: Face) {
@@ -44,10 +44,5 @@ class CardFaces(private val editor: CardEditor) {
     fun removeBack() {
         editor.edit(whole = true, name = "Remove back face") { it.copy(back = null) }
         show(Face.FRONT)
-    }
-
-    /** Goes back to the front, as for a card just opened. */
-    fun reset() {
-        asked = Face.FRONT
     }
 }

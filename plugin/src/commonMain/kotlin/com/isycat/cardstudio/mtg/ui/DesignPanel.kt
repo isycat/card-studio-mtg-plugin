@@ -1,20 +1,13 @@
 package com.isycat.cardstudio.mtg.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,12 +20,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.ui.ControlHeight
 import com.isycat.cardstudio.kit.ui.Hint
-import com.isycat.cardstudio.kit.ui.Hover
-import com.isycat.cardstudio.kit.ui.LocalLabelWidth
-import com.isycat.cardstudio.kit.ui.PanelSection
+import com.isycat.cardstudio.kit.ui.KitIcons
 import com.isycat.cardstudio.kit.ui.PickOption
 import com.isycat.cardstudio.kit.ui.Picker
-import com.isycat.cardstudio.kit.ui.ReloadAllPicturesButton
 import com.isycat.cardstudio.kit.ui.Segmented
 import com.isycat.cardstudio.kit.ui.SettingHint
 import com.isycat.cardstudio.kit.ui.SettingRow
@@ -48,29 +38,15 @@ import com.isycat.cardstudio.mtg.model.ManaSymbols
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.TypeLine
 import com.isycat.cardstudio.mtg.plugin.EditorSession
-import com.isycat.compose.components.MiddleClickScroll
-import com.isycat.compose.components.ScrollHintColumn
-
-/** The left panel: the card's frame and its colours, then its artwork. Scrolls when the window is short. */
-@Composable
-fun DesignPanel(session: EditorSession, card: MtgCard, icons: FieldIcons, modifier: Modifier = Modifier) {
-    val background = MaterialTheme.colorScheme.surface
-    ScrollHintColumn(modifier.background(background), fadeColor = background, middleClick = MiddleClickScroll.Drag) {
-        PanelSection(Sections.DESIGN, "Design", session.sections) { DesignSection(session, card, icons) }
-        HorizontalDivider()
-        PanelSection(Sections.ART, "Artwork", session.sections, actions = {
-            if (card.art.isNotEmpty()) ReloadAllPicturesButton(session.actions)
-        }) { ArtSection(session, card) }
-        Spacer(Modifier.height(24.dp))
-    }
-}
+import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.Tooltip
 
 /**
  * The frame, its colours and its extras. Each starts as the card's own, worked out the way real cards are (the colours
  * from the mana cost, the crown from the type line), and each can be set to anything instead.
  */
 @Composable
-private fun DesignSection(session: EditorSession, card: MtgCard, icons: FieldIcons) {
+internal fun DesignSection(session: EditorSession, card: MtgCard, icons: FieldIcons) {
     val design = card.design
     fun set(property: String, change: (Design) -> Design) = session.editor.edit("design:$property") { it.copy(design = change(it.design)) }
     SettingRow("Frame") {
@@ -141,7 +117,7 @@ private fun DesignSection(session: EditorSession, card: MtgCard, icons: FieldIco
 
 /**
  * One face or two, and for a double-faced card, the icons in its corners. Each face has its own frame, colours and
- * words; the switch under the card picks the one the panels edit.
+ * words; the switch over the card picks the one the panels edit.
  */
 @Composable
 private fun FacesRows(session: EditorSession) {
@@ -154,7 +130,7 @@ private fun FacesRows(session: EditorSession) {
             modifier = Modifier.weight(1f).selectsPart("frame"),
         )
     }
-    val whole = session.editor.card ?: return
+    val whole = session.editor.card
     if (whole.back == null) return
     fun icons(v: String?) = session.editor.edit("design:faceIcons", whole = true) { it.copy(design = it.design.copy(faceIcons = v)) }
     val modal = FaceIcons.isModal(whole)
@@ -167,7 +143,7 @@ private fun FacesRows(session: EditorSession) {
         )
     }
     if (modal) {
-        SettingHint("Either face can be cast. Each shows the other in a tab at its foot. Switch between the faces under the card.")
+        SettingHint("Either face can be cast. Each shows the other in a tab at its foot. Switch between the faces over the card.")
         return
     }
     SettingRow("Face icons") {
@@ -178,7 +154,7 @@ private fun FacesRows(session: EditorSession) {
             modifier = Modifier.weight(1f).selectsPart("frame"),
         )
     }
-    SettingHint("Switch between the faces under the card. Each has its own frame, colours and words.")
+    SettingHint("Switch between the faces over the card. Each has its own frame, colours and words.")
 }
 
 /** The icons a double-faced card can show in its corners, front and back. */
@@ -273,9 +249,9 @@ internal fun ColorsRow(card: MtgCard, icons: FieldIcons, onChange: (String?) -> 
     if (auto) {
         SettingHint("${autoSource(card)}: $described")
     } else {
-        Row(Modifier.padding(start = LocalLabelWidth.current), verticalAlignment = Alignment.CenterVertically) {
+        SettingRow("") {
             Hint("Picked: $described", Modifier.weight(1f))
-            SmallTextButton("Card's own", Icons.Outlined.RestartAlt) { onChange(null) }
+            SmallTextButton("Card's own", KitIcons.Restart) { onChange(null) }
         }
     }
 }
@@ -291,12 +267,12 @@ private fun autoSource(card: MtgCard): String = when {
 /** A colour's mana symbol, bright while the frame has the colour and faded while it doesn't; clicking it switches. */
 @Composable
 private fun ColorToggle(symbol: ManaSymbol, on: Boolean, icons: FieldIcons, onClick: () -> Unit) {
-    Hover(symbol.displayName) {
+    Tooltip(symbol.displayName) {
         Box(
             Modifier
                 .size(30.dp)
                 .clip(CircleShape)
-                .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+                .border(2.dp, if (on) Ditto.colors.primary else Color.Transparent, CircleShape)
                 .clickable(role = Role.Checkbox, onClick = onClick)
                 .pointerHoverIcon(PointerIcon.Hand),
             contentAlignment = Alignment.Center,

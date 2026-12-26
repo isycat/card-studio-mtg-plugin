@@ -3,14 +3,13 @@ package com.isycat.cardstudio.mtg.ui
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.isycat.cardstudio.kit.ui.LocalLabelWidth
 import com.isycat.cardstudio.kit.ui.OnCardEdit
 import com.isycat.cardstudio.kit.ui.OnCardFields
 import com.isycat.cardstudio.kit.ui.PanelField
+import com.isycat.cardstudio.kit.ui.Unlabelled
 import com.isycat.cardstudio.mtg.model.Adventure
 import com.isycat.cardstudio.mtg.model.CardLayouts
 import com.isycat.cardstudio.mtg.model.MtgCard
@@ -18,11 +17,14 @@ import com.isycat.cardstudio.mtg.plugin.EditorSession
 
 /**
  * What each of a face's text fields opens when it's clicked where it's printed: the control its row in the Text panel
- * uses. Fields are named as the renderer's hit map names them (`name`, `rules`, `adventure:name`). [card] is the face
- * shown, which the editor's edits change.
+ * uses. Fields are named as the renderer's hit map names them (`name`, `rules`, `adventure:name`).
  */
-internal class CardFieldEdits(private val session: EditorSession, private val card: MtgCard, private val icons: FieldIcons) :
-    OnCardFields {
+internal class CardFieldEdits(private val session: EditorSession) : OnCardFields {
+    private val icons get() = session.icons
+
+    // The face shown, which the editor's edits change.
+    private val card get() = session.editor.shown
+
     override fun edits(field: String): Boolean =
         field in CARD_FIELDS || (field.startsWith(Parts.ADVENTURE) && field.removePrefix(Parts.ADVENTURE) in ADVENTURE_FIELDS)
 
@@ -33,6 +35,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val ca
         if (!edits(field)) return null
         val editor = session.editor
         if (field.startsWith(Parts.ADVENTURE)) return adventure(field.removePrefix(Parts.ADVENTURE), onClose)
+        val card = card
         val layout = CardLayouts.of(card)
         return when (field) {
             "name" ->
@@ -124,7 +127,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val ca
         return when (field) {
             "pt:back" ->
                 panel("Back face's P/T", 180.dp) {
-                    PanelField(editor.card?.back?.pt.orEmpty(), { v ->
+                    PanelField(editor.card.back?.pt.orEmpty(), { v ->
                         editor.edit("pt:back", whole = true) { it.copy(back = it.back?.copy(pt = v)) }
                     }, fills(), placeholder = "e.g. 2/2", onSubmit = onClose)
                 }
@@ -149,12 +152,6 @@ private fun rulesLabel(layout: String): String = when {
     layout in CardLayouts.SAGAS -> "Chapters"
     layout == CardLayouts.CLASS -> "Levels"
     else -> "Rules text"
-}
-
-/** A row of the side panel shown on the card, where the editor's own header names the field, so its label is left out. */
-@Composable
-private fun Unlabelled(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalLabelWidth provides 0.dp) { content() }
 }
 
 private fun panel(label: String, width: Dp, hint: String? = TYPING, content: @Composable ColumnScope.() -> Unit) =

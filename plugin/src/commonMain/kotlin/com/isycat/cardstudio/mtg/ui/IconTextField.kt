@@ -1,9 +1,5 @@
 package com.isycat.cardstudio.mtg.ui
 
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.outlined.EmojiSymbols
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,6 +15,7 @@ import com.isycat.cardstudio.mtg.model.ManaSymbol
 import com.isycat.cardstudio.mtg.model.ManaSymbols
 import com.isycat.cardstudio.mtg.model.Markup
 import com.isycat.cardstudio.mtg.model.SymbolGroup
+import com.isycat.compose.ditto.DittoIcons
 
 /**
  * A text field for card text with icon markup, edited in place ([MarkupTextField]): `[white]`, `{T}` and `[2/blue]`
@@ -45,15 +42,14 @@ fun IconTextField(
     suggest: ((text: String, caret: Int) -> List<Suggestion>)? = null,
     onSubmit: () -> Unit = {},
     onFocusLost: () -> Unit = {},
-    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val picker =
         if (!symbols) {
             null
         } else if (manaOnly) {
-            SymbolPicker("Add mana", Icons.Default.ArrowDropDown) { onPick -> SymbolMenu(icons, true, onPick) }
+            SymbolPicker("Add mana", icon = DittoIcons.KeyboardArrowDown) { onPick -> SymbolMenu(icons, true, onPick) }
         } else {
-            SymbolPicker("Insert a symbol", Icons.Outlined.EmojiSymbols) { onPick -> SymbolMenu(icons, false, onPick) }
+            SymbolPicker("Insert a symbol") { onPick -> SymbolMenu(icons, false, onPick) }
         }
     MarkupTextField(
         value,
@@ -69,7 +65,6 @@ fun IconTextField(
         suggest = suggest,
         onSubmit = onSubmit,
         onFocusLost = onFocusLost,
-        trailing = trailing,
     )
 }
 
