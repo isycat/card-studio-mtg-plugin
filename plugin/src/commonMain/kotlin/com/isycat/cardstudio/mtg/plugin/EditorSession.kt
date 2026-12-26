@@ -31,7 +31,8 @@ class EditorSession(context: DocumentContext, prefs: CardPrefs, start: CardStart
     val art = ArtStore(pack, context.files, context.scope)
     override val editor = CardEditor(start, art)
 
-    private val renderer = SceneRenderer(art)
+    /** Lays cards out and draws them. Made once the designs are loaded, when the editor shows. */
+    private val renderer by lazy { SceneRenderer(art) }
     val scenes = SceneBuilder<Pair<MtgCard, Face>, BuiltScene>(
         cards.thread,
         prepare = { (card, face) -> renderer.prepare(card, face) },
