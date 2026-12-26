@@ -6,9 +6,6 @@ import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.importers.CardImporters
 import com.isycat.cardstudio.mtg.render.frame.FrameLayer
 import com.isycat.cardstudio.mtg.render.frame.SagaFrames
-import java.io.File
-import kotlin.test.BeforeTest
-import kotlin.test.Test
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -17,6 +14,9 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.junit.jupiter.api.Tag
 import toolkit.files.FilePath
+import java.io.File
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 
 /**
  * Records, for every card under `mtg.auditDir` that has a scan beside it, which frame piece shows at each pixel of its

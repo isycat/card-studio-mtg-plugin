@@ -98,7 +98,13 @@ internal object TestCards {
     /** A transforming card, its back a creature too. */
     val doubleFaced = archivist.copy(
         design = Design(faceIcons = FaceIcons.SUN_MOON),
-        back = archivist.copy(name = "Isycat, Night Archivist", cost = "", type = "Legendary Creature — Cat Horror", rules = "Flying", pt = "4/4"),
+        back = archivist.copy(
+            name = "Isycat, Night Archivist",
+            cost = "",
+            type = "Legendary Creature — Cat Horror",
+            rules = "Flying",
+            pt = "4/4",
+        ),
     )
 
     /** A card either face of which can be cast, a land on its back. */

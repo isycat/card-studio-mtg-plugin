@@ -5,15 +5,15 @@ import com.isycat.cardstudio.mtg.model.CardCodec
 import com.isycat.cardstudio.mtg.model.Face
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.importers.CardImporters
-import java.io.File
-import kotlin.test.BeforeTest
-import kotlin.test.Test
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 import org.junit.jupiter.api.Tag
 import toolkit.files.FilePath
+import java.io.File
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 
 /**
  * Draws every card under `mtg.samplesDir` to a PNG in `mtg.samplesOut`, with the asset pack at `MTG_ASSETS`, for checking

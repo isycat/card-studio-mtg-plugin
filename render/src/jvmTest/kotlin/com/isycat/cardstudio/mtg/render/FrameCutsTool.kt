@@ -1,10 +1,10 @@
 package com.isycat.cardstudio.mtg.render
 
+import org.junit.jupiter.api.Tag
+import toolkit.files.FilePath
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
-import org.junit.jupiter.api.Tag
-import toolkit.files.FilePath
 
 /**
  * The frame cutter: draws every layer a frame can have ([FrameCombinations]) once, from the pack's own pictures

@@ -175,9 +175,12 @@ internal fun MarksGroup(session: EditorSession, card: MtgCard) {
     ) { v -> session.misc("watermark") { it.copy(watermark = v) } }
     if (misc.watermark != null && !misc.watermark.equals(NONE, ignoreCase = true)) {
         val usual = Misc().watermarkOpacity
-        SettingRow("Strength", menu = backTo("${(usual * PERCENT).roundToInt()}%") {
-            session.misc("watermark-opacity") { it.copy(watermarkOpacity = usual) }
-        }) {
+        SettingRow(
+            "Strength",
+            menu = backTo("${(usual * PERCENT).roundToInt()}%") {
+                session.misc("watermark-opacity") { it.copy(watermarkOpacity = usual) }
+            },
+        ) {
             SliderField(misc.watermarkOpacity, { v ->
                 session.misc("watermark-opacity") { it.copy(watermarkOpacity = v) }
             }, 0.0..1.0, Modifier.selectsPart("watermark"), unit = "%", shownScale = PERCENT)
@@ -223,7 +226,15 @@ private fun MarkPicker(
         buildList<PickOption<String?>> {
             addAll(choices)
             add(PickOption(code ?: SET_CODE, "A set's symbol…", detail = code?.uppercase()))
-            if (picture != null) add(PickOption(picture, pictureFileName(picture), icon = { PictureThumbnail(session.art, picture, ControlIconSize, session.scenes.dispatcher) }))
+            if (picture !=
+                null
+            ) {
+                add(
+                    PickOption(picture, pictureFileName(picture), icon = {
+                        PictureThumbnail(session.art, picture, ControlIconSize, session.scenes.dispatcher)
+                    }),
+                )
+            }
             add(PickOption(CHOOSE_PICTURE, "Picture…", detail = "A picture file of your own"))
         }
     SettingRow(label) {

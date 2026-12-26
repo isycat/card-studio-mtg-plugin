@@ -1,9 +1,5 @@
 package com.isycat.cardstudio.mtg.render
 
-import java.io.File
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
@@ -12,6 +8,10 @@ import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Surface
 import org.junit.jupiter.api.Tag
 import toolkit.files.FilePath
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * Holds the frames stacked from the cuts ([FrameCompositor]) to the frames drawn the old way from the pack's own

@@ -90,7 +90,7 @@ class CardPixelsTest {
                   x: 0.1
                   scale: 0.8
                   rotation: 12.0
-                """.trimIndent(),
+            """.trimIndent(),
             "planeswalker" to """
                 version: 1
                 design:
@@ -110,7 +110,7 @@ class CardPixelsTest {
                   hue: 40.0
                   saturation: 1.4
                   blur: 6.0
-                """.trimIndent(),
+            """.trimIndent(),
         )
     }
 }

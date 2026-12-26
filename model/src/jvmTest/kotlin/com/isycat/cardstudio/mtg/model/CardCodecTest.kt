@@ -1,10 +1,10 @@
 package com.isycat.cardstudio.mtg.model
 
+import toolkit.files.FilePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import toolkit.files.FilePath
 
 class CardCodecTest {
     private val sheoldred =

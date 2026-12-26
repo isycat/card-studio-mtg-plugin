@@ -31,12 +31,11 @@ import com.isycat.cardstudio.mtg.plugin.EditorSession
 /** The card's pictures: the kit's panels, with Magic's placement, split-card halves, print layers and greyscale. */
 internal class ArtPanels(private val session: EditorSession) :
     PicturePanels<MtgCard, ArtLayer>(session.editor, session.actions, session.art, session.scenes.dispatcher, ArtLayers) {
-    override fun detail(card: MtgCard, index: Int, layer: ArtLayer): String =
-        listOfNotNull(
-            if (split(card)) halfName(layer.rightHalf) else null,
-            printedOn(layer.layers),
-            layer.placement.displayName,
-        ).joinToString(" · ")
+    override fun detail(card: MtgCard, index: Int, layer: ArtLayer): String = listOfNotNull(
+        if (split(card)) halfName(layer.rightHalf) else null,
+        printedOn(layer.layers),
+        layer.placement.displayName,
+    ).joinToString(" · ")
 
     private fun split(card: MtgCard) = CardLayouts.of(card) == CardLayouts.SPLIT
 

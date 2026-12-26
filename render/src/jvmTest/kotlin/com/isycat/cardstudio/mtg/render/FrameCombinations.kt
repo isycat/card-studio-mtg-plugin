@@ -27,7 +27,15 @@ object FrameCombinations {
             dir.walk().filter { it.isFile && (it.extension == "mtgcard" || it.extension == "json") }.sortedBy { it.path }.toList()
         }
         val read = files.mapNotNull { f ->
-            runCatching { if (f.extension == "json") CardImporters.import(f.readText()).card else CardCodec.decode(f.readText()) }.getOrNull()
+            runCatching {
+                if (f.extension ==
+                    "json"
+                ) {
+                    CardImporters.import(f.readText()).card
+                } else {
+                    CardCodec.decode(f.readText())
+                }
+            }.getOrNull()
         }
         val made = TYPES.flatMap { type -> listOf(MtgCard(type = type), MtgCard(type = type, pt = "2/2")) }
         return read + made
