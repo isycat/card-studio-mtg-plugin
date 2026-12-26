@@ -138,7 +138,7 @@ object WebMakerImporter : CardImporter {
         val src = card.string("artSource")
         val source = pictures.add(src, "art") ?: return null
         val bytes = pictures.files[source]
-        val size = bytes?.let(::pictureSize)
+        val size = bytes?.let(::pictureHeaderSize)
         val zoom = card.double("artZoom")
         if (size == null || zoom == null || zoom <= 0) return ArtLayer(source)
         val (w, h) = size.first.toDouble() to size.second.toDouble()

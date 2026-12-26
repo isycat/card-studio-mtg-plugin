@@ -5,6 +5,7 @@ import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.RecentlyUsed
 import com.isycat.cardstudio.kit.platform.getOrPut
 import com.isycat.cardstudio.kit.platform.locked
+import com.isycat.cardstudio.kit.platform.systemTypeface
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontEdging
@@ -66,7 +67,7 @@ object Fonts {
     }.typeface
 
     /** A plain serif for a font that isn't there. */
-    private val fallback: Typeface by lazy { fallbackTypeface() }
+    private val fallback: Typeface by lazy { systemTypeface("Times New Roman", "Liberation Serif", "DejaVu Serif") }
 
     /** [name] at [size] pixels, in its own italic face when [italic] (or slanted, when it has none). */
     fun font(name: String, size: Float, italic: Boolean = false): Font {
