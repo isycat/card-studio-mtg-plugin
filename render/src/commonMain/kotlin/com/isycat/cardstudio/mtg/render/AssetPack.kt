@@ -1,12 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
-import com.isycat.cardstudio.kit.io.LocalFile
-import com.isycat.cardstudio.kit.io.canonicalPath
-import com.isycat.cardstudio.kit.io.isAbsolutePath
-import com.isycat.cardstudio.kit.io.isFile
-import com.isycat.cardstudio.kit.io.localFile
-import com.isycat.cardstudio.kit.io.readBytes
+import com.isycat.cardstudio.kit.io.fileInside
 import com.isycat.cardstudio.kit.pictures.PictureCache
 import com.isycat.cardstudio.kit.pictures.PictureFile
 import com.isycat.cardstudio.kit.pictures.decodePicture
@@ -15,10 +9,15 @@ import com.isycat.cardstudio.kit.pictures.storedPixelsOf
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.concurrentSet
 import com.isycat.cardstudio.kit.platform.getOrPut
-import com.isycat.cardstudio.kit.platform.locked
 import com.isycat.cardstudio.kit.platform.set
-import org.jetbrains.skia.Data
-import org.jetbrains.skia.svg.SVGDOM
+import com.isycat.cardstudio.mtg.model.MTG_FILES
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import toolkit.files.FilePath
+import kotlin.concurrent.Volatile
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
@@ -31,10 +30,10 @@ import org.jetbrains.skia.Image as SkiaImage
  * [cacheBytes] of pixels ([PictureCache]). An image made straight from the file is decoded again on a later draw
  * whenever Skia's own cache has let its pixels go, which a frame's 2010 × 2814 layers do on most draws. One that isn't
  * found is null, and the card is drawn without it. Where the roots don't have a file and there's a [remote] (the web
- * app's site), it's fetched in the background: null until it arrives, when [onArrival] is told, so the card can be drawn
+ * app's site), it's fetched in the background: null until it arrives, when [arrivals] goes up, so the card can be drawn
  * again.
  */
-class AssetPack(private val roots: List<Root>, private val remote: Remote? = null, cacheBytes: Long = CACHE_BYTES) {
+class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheBytes: Long = CACHE_BYTES) {
     /** Somewhere the pack's files are: a folder, or the plugin's own resources. */
     fun interface Root {
         fun read(path: String): ByteArray?
@@ -61,8 +60,28 @@ class AssetPack(private val roots: List<Root>, private val remote: Remote? = nul
     // The pictures being decoded in the background, by their keys.
     private val decoding = concurrentSet<String>()
 
-    /** Told whenever a file the remote fetched arrives. */
-    var onArrival: () -> Unit = {}
+    @Volatile
+    private var roots: List<Root> = roots
+
+    private val changes = MutableStateFlow(0)
+
+    /** Goes up whenever a file the remote fetched arrives or is decoded, and when the pack reads from somewhere else ([use]). */
+    val arrivals: StateFlow<Int> = changes.asStateFlow()
+
+    /** Reads from [roots] from now on, as when the pack's folder moves, forgetting every picture read so far. */
+    fun use(roots: List<Root>) {
+        this.roots = roots
+        images.clear()
+        svgs.clear()
+        changes.update { it + 1 }
+    }
+
+    /** Waits until no picture is being fetched or decoded, and says whether any was. */
+    suspend fun awaitFetches(): Boolean {
+        if (fetching.isEmpty() && decoding.isEmpty()) return false
+        changes.first { fetching.isEmpty() && decoding.isEmpty() }
+        return true
+    }
 
     /** The file at [path] in the pack, from the first root that has it, or else as the [remote] fetched it. */
     fun read(path: String): ByteArray? = file(path)?.bytes
@@ -94,24 +113,11 @@ class AssetPack(private val roots: List<Root>, private val remote: Remote? = nul
     /** The vector picture at [path] in the pack. */
     fun svg(path: String): Svg? = kept(svgs, path, { read(path) }, Svg::of)
 
-    /**
-     * A card's own picture: a file, relative to the card's folder when it isn't absolute, or a pack path
-     * (`img/…`). Vector pictures (`.svg`) are drawn into a picture of their own size.
-     */
-    fun cardImage(src: String, cardDir: LocalFile? = null): SkiaImage? {
-        val file = localFile(src, cardDir)
-        val key = file?.let(::canonicalPath) ?: src
-        val read = { file?.takeIf { it.isFile }?.readBytes()?.let(::PictureFile) ?: file(src) }
-        return if (src.endsWith(".svg", ignoreCase = true)) {
-            picture(key, { read()?.bytes }) { Svg.of(it)?.toImage(SVG_ART_HEIGHT) }
-        } else {
-            raster(key, read, stored = false)
-        }
-    }
-
-    /** Forgets [src] (a card's own picture that changed on disk), so it's read again. */
-    fun forget(src: String, cardDir: LocalFile? = null) {
-        images.remove(localFile(src, cardDir)?.let(::canonicalPath) ?: src)
+    /** The pack's picture that a card names by its path in the pack (`img/…`); null for any other [src]. */
+    fun cardImage(src: String): SkiaImage? = when {
+        !src.startsWith(IN_PACK) -> null
+        src.endsWith(SVG, ignoreCase = true) -> picture(src, { file(src)?.bytes }, ::vectorArt)
+        else -> raster(src, { file(src) }, stored = false)
     }
 
     // The picture [make] makes of the file [read] reads, kept under [key] for next time; but nothing's kept for a file
@@ -125,7 +131,7 @@ class AssetPack(private val roots: List<Root>, private val remote: Remote? = nul
 
     // The raster picture in the file [read] reads ([rasterOf], or [storedPixelsOf] when [stored]), kept under [key] for
     // next time; null while the remote is still fetching it. With a remote (the web app, whose one thread also runs the
-    // UI) it's decoded in the background ([decodePicture]): null until it's ready, when [onArrival] is told.
+    // UI) it's decoded in the background ([decodePicture]): null until it's ready, when [arrivals] goes up.
     private inline fun raster(key: String, read: () -> PictureFile?, stored: Boolean): SkiaImage? {
         images[key]?.let { return it.image }
         val file = if (key in decoding) null else read()
@@ -135,7 +141,7 @@ class AssetPack(private val roots: List<Root>, private val remote: Remote? = nul
             decoding.add(key) -> decodePicture(file, stored) { image ->
                 images.put(key, image)
                 decoding.remove(key)
-                onArrival()
+                changes.update { it + 1 }
             }
         }
         return images[key]?.image
@@ -162,20 +168,27 @@ class AssetPack(private val roots: List<Root>, private val remote: Remote? = nul
             remote.fetch(path) { file ->
                 fetched[path] = Loaded(file)
                 fetching.remove(path)
-                onArrival()
+                changes.update { it + 1 }
             }
         }
         return null
     }
 
-    private fun localFile(src: String, cardDir: LocalFile?): LocalFile? {
-        if (src.contains("://") || src.startsWith("img/")) return null
-        return if (isAbsolutePath(src) || cardDir == null) localFile(src) else localFile(cardDir, src)
-    }
-
     companion object {
         /** How many bytes of pixels a pack keeps by default ([PictureCache.DEFAULT_LIMIT]). */
         const val CACHE_BYTES = PictureCache.DEFAULT_LIMIT
+
+        private const val IN_PACK = "img/"
+        private const val SVG = ".svg"
+
+        /**
+         * The picture in the file [bytes], a card's own called [name]. A vector picture (`.svg`) is drawn into a picture of
+         * its own proportions.
+         */
+        fun pictureOf(name: String, bytes: ByteArray): SkiaImage? =
+            if (name.endsWith(SVG, ignoreCase = true)) vectorArt(bytes) else rasterOf(bytes)
+
+        private fun vectorArt(bytes: ByteArray): SkiaImage? = Svg.of(bytes)?.toImage(SVG_ART_HEIGHT)
 
         /** How tall a vector picture used as artwork is drawn: tall enough for a full-card print. */
         private const val SVG_ART_HEIGHT = 4000
@@ -184,68 +197,18 @@ class AssetPack(private val roots: List<Root>, private val remote: Remote? = nul
         const val PACK_CARD_HEIGHT = 2100f
 
         /** What the plugin bundles: the mana symbols and the masks every frame needs. */
-        val BUNDLED: Root = Root { path -> BundledFiles.read("mtg/assets/$path") }
+        val BUNDLED: Root = Root { path -> MTG_FILES.read("mtg/assets/$path") }
 
-        /**
-         * The pack: [folders] (better pictures, then the frame pack), then what the plugin bundles.
-         */
-        fun of(vararg folders: LocalFile?): AssetPack = AssetPack(folders.filterNotNull().map(::folder) + BUNDLED)
+        /** The pack: [folders] (better pictures, then the frame pack), then what the plugin bundles. */
+        fun of(vararg folders: FilePath?): AssetPack = AssetPack(roots(folders.filterNotNull()))
+
+        /** Where the pack in [folders] is read from: each of them, then what the plugin bundles. */
+        fun roots(folders: List<FilePath>): List<Root> = folders.map(::folder) + BUNDLED
 
         /** A folder of pack files. */
-        fun folder(dir: LocalFile): Root = Root { path ->
-            val inside = canonicalPath(dir) ?: return@Root null
-            localFile(dir, path)?.takeIf { it.isFile && canonicalPath(it)?.startsWith(inside) == true }?.readBytes()
-        }
+        fun folder(dir: FilePath): Root = Root { path -> fileInside(dir, path) }
     }
 }
 
 // The file at [path] in the root, a leading `/` left off, or null when it has none or it can't be read.
 private fun AssetPack.Root.found(path: String): ByteArray? = runCatching { read(path.removePrefix("/")) }.getOrNull()
-
-/**
- * An SVG picture. Skia's SVG document isn't safe to draw from two threads at once, so drawing it is serialised; the
- * scenes record it into pictures, which are.
- */
-class Svg private constructor(private val dom: SVGDOM, val width: Float, val height: Float) {
-    /** Draws the picture stretched over [x], [y], [w] × [h]. */
-    fun draw(canvas: org.jetbrains.skia.Canvas, x: Float, y: Float, w: Float, h: Float) = locked(dom) {
-        if (width <= 0f || height <= 0f) return@locked
-        val n = canvas.save()
-        canvas.translate(x, y)
-        canvas.scale(w / width, h / height)
-        dom.setContainerSize(width, height)
-        dom.render(canvas)
-        canvas.restoreToCount(n)
-    }
-
-    /** The picture as a raster [height] pixels tall. */
-    fun toImage(height: Int): SkiaImage? {
-        if (width <= 0f || this.height <= 0f) return null
-        val w = (width / this.height * height).toInt().coerceAtLeast(1)
-        val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(w, height)
-        draw(surface.canvas, 0f, 0f, w.toFloat(), height.toFloat())
-        return surface.makeImageSnapshot()
-    }
-
-    companion object {
-        fun of(bytes: ByteArray): Svg? = runCatching {
-            val text = bytes.decodeToString()
-            val styled = SvgStyles.inline(text)
-            val dom = SVGDOM(Data.makeFromBytes(if (styled === text) bytes else styled.encodeToByteArray()))
-            val root = dom.root ?: return null
-            val box = root.viewBox
-            val (w, h) =
-                if (box != null && box.width > 0f && box.height > 0f) {
-                    box.width to box.height
-                } else {
-                    root.width.value to root.height.value
-                }
-            // With a view box, the document fills whatever it's given; the size it's drawn at is ours to choose.
-            if (box != null) {
-                root.width = org.jetbrains.skia.svg.SVGLength(w)
-                root.height = org.jetbrains.skia.svg.SVGLength(h)
-            }
-            Svg(dom, w, h)
-        }.getOrNull()
-    }
-}

@@ -1,7 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
 import androidx.compose.ui.geometry.Size
-import com.isycat.cardstudio.kit.io.LocalFile
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.currentYear
 import com.isycat.cardstudio.kit.platform.getOrPut
@@ -94,11 +93,9 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
     private val battles = BattleText(text)
     private val marks = Marks(pack)
 
-    /**
-     * [card]'s [face] laid out, with its own pictures read relative to [cardDir], and the legal line's year [year].
-     */
-    fun scene(card: MtgCard, cardDir: LocalFile? = null, year: Int = currentYear(), face: Face = Face.FRONT): CardScene =
-        scene(card, ImageSource { pack.cardImage(it, cardDir) }, year, face)
+    /** [card]'s [face] laid out with the pack's pictures alone, and the legal line's year [year]. */
+    fun scene(card: MtgCard, year: Int = currentYear(), face: Face = Face.FRONT): CardScene =
+        scene(card, ImageSource(pack::cardImage), year, face)
 
     /**
      * [whole]'s [face] laid out (the back face of a double-faced card on the back's frame), with its own pictures (art,

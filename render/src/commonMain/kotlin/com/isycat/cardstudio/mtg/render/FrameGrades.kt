@@ -1,6 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
+import com.isycat.cardstudio.mtg.model.MTG_FILES
 import com.isycat.cardstudio.mtg.render.frame.FrameLayer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -56,7 +56,7 @@ class FrameGrades(private val grades: Map<String, Grade>, private val since: Era
 
         /** The grades measured on printed cards, bundled with the renderer. */
         val BUNDLED: FrameGrades by lazy {
-            val text = BundledFiles.read("mtg/frame-grades.json")?.decodeToString()
+            val text = MTG_FILES.read("mtg/frame-grades.json")?.decodeToString()
             text?.let { JSON.decodeFromString<GradesFile>(it) }?.let { FrameGrades(it.grades, it.since) } ?: NONE
         }
 

@@ -1,12 +1,12 @@
 package com.isycat.cardstudio.mtg.ui
 
 import com.isycat.cardstudio.kit.ui.Suggestion
-import com.isycat.compose.util.FuzzySearch
+import com.isycat.compose.ditto.matchScore
 
 /**
  * What the type line offers as it's typed: before the dash, the supertypes and card types (and the dash itself once
  * there's a type with subtypes to follow); after it, the subtypes of the types before it, so the creature types after
- * `Creature —`. The word at the caret is matched as compose-lib's fuzzy search matches, best first, and words already
+ * `Creature —`. The word at the caret is matched as the app's other searches match ([matchScore]), best first, and words already
  * on the line aren't offered again.
  */
 object TypeSuggestions {
@@ -44,7 +44,10 @@ object TypeSuggestions {
         if (candidates.any { it.first == word }) {
             emptyList()
         } else {
-            FuzzySearch.search(word, candidates, limit) { it.first }.map { Suggestion(it.item.first, range, it.item.second) }
+            candidates.mapNotNull { offered -> matchScore(offered.first, word)?.let { offered to it } }
+                .sortedByDescending { it.second }
+                .take(limit)
+                .map { (offered, _) -> Suggestion(offered.first, range, offered.second) }
         }
 
     /** The subtypes the types in [types] (the line before its dash) can have, each with what kind it is. */

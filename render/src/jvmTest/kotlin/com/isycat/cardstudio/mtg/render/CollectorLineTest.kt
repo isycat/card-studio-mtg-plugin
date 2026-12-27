@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.mtg.model.CardInfo
 import com.isycat.cardstudio.mtg.model.Labels
 import com.isycat.cardstudio.mtg.model.Misc
@@ -88,4 +89,10 @@ class CollectorLineTest {
         info = CardInfo(set = "FRA", number = "0432", rarity = Rarity.UNCOMMON, rarityText = rarityText),
         misc = Misc(labels = Labels(legal = "")),
     )
+
+    @Test
+    fun `text's ink is the box Skia measures`() {
+        val font = Fonts.font(Fonts.GOTHAM, 40f)
+        listOf("TST", "•", "A Tester", " x ", "", "©ž").forEach { assertEquals(font.measureText(it), font.inkOf(it), it) }
+    }
 }

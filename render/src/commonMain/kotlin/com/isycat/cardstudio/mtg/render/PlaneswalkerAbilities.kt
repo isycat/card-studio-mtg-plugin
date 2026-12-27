@@ -13,6 +13,7 @@ import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
+import org.jetbrains.skia.TextLine
 
 /**
  * A planeswalker's abilities as its frame sets them: one band each across the ability area, shaded light and dark in turn
@@ -142,8 +143,22 @@ class PlaneswalkerAbilities(private val pack: AssetPack) {
     /** The costs in the badges, in the white small capitals. */
     fun drawCosts(c: Canvas, laid: Laid, color: Int = Color.WHITE) = laid.bands.forEach { band ->
         val (badge, top) = badgeOf(band) ?: return@forEach
-        val line = Fonts.line(band.ability.cost.orEmpty(), Fonts.font(Fonts.BELEREN_SMALL_CAPS, PlaneswalkerLayout.BADGE_TEXT_SIZE))
-        c.drawTextLine(line, PlaneswalkerLayout.BADGE_TEXT_X - line.width / 2, top + badge.baseline, Paint().apply { this.color = color })
+        val lines = costLines(band.ability.cost.orEmpty())
+        val paint = Paint().apply { this.color = color }
+        var x = PlaneswalkerLayout.BADGE_TEXT_X - lines.sumOf { it.width.toDouble() }.toFloat() / 2
+        lines.forEach { line ->
+            c.drawTextLine(line, x, top + badge.baseline, paint)
+            x += line.width
+        }
+    }
+
+    // A cost's minus sign and its figures. Beleren small caps has no minus sign, and without one a system font's is drawn,
+    // which differs between computers and is missing in the browser: Beleren's own is used.
+    private fun costLines(cost: String): List<TextLine> {
+        val minus = cost.takeWhile { it == LoyaltyAbilities.MINUS }
+        return listOf(Fonts.BELEREN to minus, Fonts.BELEREN_SMALL_CAPS to cost.drop(minus.length))
+            .filter { (_, text) -> text.isNotEmpty() }
+            .map { (font, text) -> Fonts.line(text, Fonts.font(font, PlaneswalkerLayout.BADGE_TEXT_SIZE)) }
     }
 
     /** The box the costs' text covers. */

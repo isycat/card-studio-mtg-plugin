@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.mtg.ui
 
 import com.isycat.cardstudio.kit.ui.PartMap
+import com.isycat.cardstudio.kit.ui.PicturePanelKeys
 
 /** Where each part of the card is edited, as the kit's [com.isycat.cardstudio.kit.ui.PartFields] looks it up. */
 object Parts : PartMap {
@@ -42,7 +43,7 @@ object Parts : PartMap {
 /** The panels' sections, by id. */
 object Sections {
     const val DESIGN = "design"
-    const val ART = "art"
+    const val ART = PicturePanelKeys.ARTWORK
     const val CARD = "card"
     const val INFO = "info"
     const val MISC = "misc"

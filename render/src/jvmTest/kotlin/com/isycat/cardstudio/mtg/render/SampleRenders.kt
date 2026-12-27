@@ -10,7 +10,9 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 import org.junit.jupiter.api.Tag
+import toolkit.files.FilePath
 import java.io.File
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
@@ -25,13 +27,17 @@ import kotlin.test.Test
  */
 @Tag("samples")
 class SampleRenders {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     @Test
     fun renderSamples() {
         val dir = System.getProperty("mtg.samplesDir")?.let(::File)?.takeIf { it.isDirectory } ?: return
         val out = System.getProperty("mtg.samplesOut")?.let(::File) ?: return
         val assets = System.getenv("MTG_ASSETS")?.let(::File) ?: return
         out.mkdirs()
-        val renderer = CardRenderer(AssetPack.of(assets))
+        val pack = AssetPack.of(FilePath.of(assets.path))
+        val renderer = CardRenderer(pack)
         dir.walk().filter { it.isFile && (it.extension == "mtgcard" || it.extension == "json") }.sortedBy { it.path }.forEach { f ->
             val card = runCatching { cardOf(f) }.getOrElse {
                 println("${f.name}: couldn't read it: ${it.message}")
@@ -40,7 +46,7 @@ class SampleRenders {
             for (face in if (card.back != null) Face.entries else listOf(Face.FRONT)) {
                 val name = f.nameWithoutExtension + if (face == Face.BACK) "-back" else ""
                 val t0 = System.nanoTime()
-                val scene = renderer.scene(card, f.parentFile, year = YEAR, face = face)
+                val scene = renderer.scene(card, FolderPictures(pack, f.parentFile), YEAR, face)
                 val t1 = System.nanoTime()
                 val image = CardExport.draw(scene, height = SAMPLE_HEIGHT)
                 val t2 = System.nanoTime()
@@ -54,7 +60,7 @@ class SampleRenders {
 
     // The card in [f], each face's web artwork swapped for the picture saved beside it.
     private fun cardOf(f: File): MtgCard {
-        val card = if (f.extension == "json") CardImporters.import(f.readText()).card else CardCodec.read(f)
+        val card = if (f.extension == "json") CardImporters.import(f.readText()).card else CardCodec.decode(f.readText())
         fun MtgCard.withArt(art: File?) = if (art == null) {
             this
         } else {

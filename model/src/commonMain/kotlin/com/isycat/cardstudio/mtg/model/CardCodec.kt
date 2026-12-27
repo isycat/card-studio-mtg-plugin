@@ -6,11 +6,8 @@ import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlScalar
 import com.isycat.cardstudio.kit.card.CardFiles
-import com.isycat.cardstudio.kit.io.LocalFile
-import com.isycat.cardstudio.kit.io.localFile
-import com.isycat.cardstudio.kit.io.readText
-import com.isycat.cardstudio.kit.io.writeThroughTemp
 import com.isycat.cardstudio.kit.pictures.PictureSources
+import toolkit.files.FilePath
 
 /**
  * Reads and writes `.mtgcard` files: YAML of a [MtgCard], with only what differs from the defaults written (the
@@ -88,24 +85,24 @@ object CardCodec :
         ),
     ).encodeToString(MtgCard.serializer(), card)
 
-    override fun read(file: LocalFile): MtgCard = decode(file.readText())
-
-    /** Writes [card] to [file] through a temporary file beside it, so a failed write never leaves half a card. */
-    override fun write(card: MtgCard, file: LocalFile) = writeThroughTemp(file, encode(card).encodeToByteArray())
-
     /**
-     * [card] with every picture path that's relative to [cardDir] (written by hand) made whole: the artwork's, and a set
+     * [card] with every picture path that's relative to [folder] (written by hand) made whole: the artwork's, and a set
      * symbol's or watermark's when it's a picture rather than a set's code, on both faces.
      */
-    override fun withWholePaths(card: MtgCard, cardDir: LocalFile): MtgCard {
-        fun whole(path: String) = if (isFile(path) && !isWhole(path)) localFile(cardDir, path)?.let(::pathFor) ?: path else path
-        fun picture(value: String?) = value?.let { if (PICTURE.containsMatchIn(it)) whole(it) else it }
+    override fun withWholePaths(card: MtgCard, folder: FilePath): MtgCard {
+        fun whole(path: String) = wholePath(path, folder)
         return card.copy(
             art = card.art.map { it.copy(source = whole(it.source)) },
-            misc = card.misc.copy(setSymbol = picture(card.misc.setSymbol), watermark = picture(card.misc.watermark)),
-            back = card.back?.let { withWholePaths(it, cardDir) },
+            misc = card.misc.copy(setSymbol = card.misc.setSymbol?.let(::whole), watermark = card.misc.watermark?.let(::whole)),
+            back = card.back?.let { withWholePaths(it, folder) },
         )
     }
+
+    /** True when a set symbol or watermark is a picture, rather than a name (`guild-boros`) or a set's code (`DSK`). */
+    fun isPicture(value: String): Boolean =
+        isWeb(value) || isEmbedded(value) || PICTURE.containsMatchIn(value) || '/' in value || '\\' in value
+
+    override fun isFile(path: String): Boolean = super.isFile(path) && isPicture(path)
 
     private val PICTURE = Regex("""\.(png|jpe?g|webp|bmp|gif|svg)$""", RegexOption.IGNORE_CASE)
 }

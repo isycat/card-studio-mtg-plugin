@@ -6,26 +6,32 @@ import com.isycat.cardstudio.mtg.model.CardCodec
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.render.AssetPack
 import com.isycat.cardstudio.mtg.render.ImageSource
+import kotlinx.coroutines.CoroutineScope
+import toolkit.files.FileStore
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
- * Every picture a card draws, as the renderer asks for them ([ImageSource]): the design's own from the asset [pack], and
- * the card's own by their [ArtLayer.source] (see [PictureStore]).
+ * The pictures of a card's own, by their [ArtLayer.source] (see [PictureStore]), as the renderer asks for them
+ * ([ImageSource]). The design's own come from the asset [pack], which the renderer reads itself.
  */
-class ArtStore(val pack: AssetPack) :
-    // Scryfall asks every client to say who it is.
-    PictureStore<MtgCard>(CardCodec, userAgent = "cardSTUDIO-mtg-plugin"),
+class ArtStore(val pack: AssetPack, files: FileStore, scope: CoroutineScope) :
+    PictureStore<MtgCard>(CardCodec, files, scope),
     ImageSource {
-    init {
-        // A design picture the web app's site sends later is drawn when it arrives.
-        pack.onArrival = ::changed
-    }
-
     override fun image(src: String): SkiaImage? = picture(src)
 
-    override fun stored(src: String): SkiaImage? = pack.cardImage(src, cardDir)
+    // Vector pictures are drawn too.
+    override fun raster(name: String, bytes: ByteArray): SkiaImage? = AssetPack.pictureOf(name, bytes)
 
-    override fun forgetStored(source: String) = pack.forget(source, cardDir)
+    /**
+     * What [draw] makes of [card] with every picture it has: its own are read first, and it's drawn again until no design
+     * picture is still on its way.
+     */
+    suspend fun <T> withAll(card: MtgCard, draw: suspend () -> T): T {
+        load(card)
+        var drawn = draw()
+        while (pack.awaitFetches()) drawn = draw()
+        return drawn
+    }
 
     /**
      * [card] with every source in [renames] replaced: its artwork's, and a set symbol or watermark picture's, on both
@@ -44,20 +50,7 @@ class ArtStore(val pack: AssetPack) :
         )
     }
 
-    override fun without(card: MtgCard, sources: Set<String>): MtgCard {
-        val misc = card.misc
-        return card.copy(
-            art = card.art.filterNot { it.source in sources },
-            misc = misc.copy(setSymbol = misc.setSymbol?.takeIf { it !in sources }, watermark = misc.watermark?.takeIf { it !in sources }),
-            back = card.back?.let { without(it, sources) },
-        )
-    }
-
-    // A set symbol or watermark named by a set's code (or none) isn't a picture of the user's: it goes with a link.
-    override fun linkable(source: String): Boolean =
-        super.linkable(source) || (!paths.isEmbedded(source) && source.none { it == '.' || it == '/' || it == '\\' })
-
     /** Every picture [card] names: its artwork, and its set symbol and watermark when they're pictures, on both faces. */
-    override fun sources(card: MtgCard): List<String> =
-        card.art.map { it.source } + listOfNotNull(card.misc.setSymbol, card.misc.watermark) + card.back?.let(::sources).orEmpty()
+    override fun sources(card: MtgCard): List<String> = card.art.map { it.source } +
+        listOfNotNull(card.misc.setSymbol, card.misc.watermark).filter(CardCodec::isPicture) + card.back?.let(::sources).orEmpty()
 }

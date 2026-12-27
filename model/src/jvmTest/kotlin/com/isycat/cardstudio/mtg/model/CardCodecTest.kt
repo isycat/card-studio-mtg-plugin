@@ -1,6 +1,6 @@
 package com.isycat.cardstudio.mtg.model
 
-import java.io.File
+import toolkit.files.FilePath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -58,19 +58,19 @@ class CardCodecTest {
 
     @Test
     fun `pictures are kept by their whole paths`() {
-        val dir = File("cards").absoluteFile
+        val dir = FilePath.of("/home/cards")
         val card =
             MtgCard(
-                art = listOf(ArtLayer("art/sheoldred.png"), ArtLayer(File(dir, "x.png").path), ArtLayer("https://example.com/a.png")),
+                art = listOf(ArtLayer("art/sheoldred.png"), ArtLayer(dir.resolve("x.png").text), ArtLayer("https://example.com/a.png")),
                 misc = Misc(setSymbol = "DSK", watermark = "marks/phyrexian.svg"),
             )
         val whole = CardCodec.withWholePaths(card, dir)
-        assertEquals(File(dir, "art/sheoldred.png").path, whole.art[0].source)
-        assertEquals(File(dir, "x.png").path, whole.art[1].source)
+        assertEquals(dir.resolve("art/sheoldred.png").text, whole.art[0].source)
+        assertEquals(dir.resolve("x.png").text, whole.art[1].source)
         assertEquals("https://example.com/a.png", whole.art[2].source)
         assertEquals("DSK", whole.misc.setSymbol)
-        assertEquals(File(dir, "marks/phyrexian.svg").path, whole.misc.watermark)
-        assertEquals(File(dir, "x.png").path, CardCodec.pathFor(File(dir, "art/../x.png")))
+        assertEquals(dir.resolve("marks/phyrexian.svg").text, whole.misc.watermark)
+        assertEquals(dir.resolve("x.png").text, CardCodec.pathFor(dir.resolve("art/../x.png")))
     }
 
     @Test
@@ -86,8 +86,8 @@ class CardCodecTest {
         assertEquals(card, read)
         assertEquals("Insectile Aberration", read.face(Face.BACK).name)
         assertEquals(read, read.face(Face.FRONT))
-        val dir = File("cards").absoluteFile
-        assertEquals(CardCodec.pathFor(File(dir, "back.png")), CardCodec.withWholePaths(read, dir).back?.art?.single()?.source)
+        val dir = FilePath.of("/home/cards")
+        assertEquals(CardCodec.pathFor(dir.resolve("back.png")), CardCodec.withWholePaths(read, dir).back?.art?.single()?.source)
     }
 
     @Test

@@ -1,7 +1,7 @@
 package com.isycat.cardstudio.mtg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
 import com.isycat.cardstudio.kit.pictures.storedPixelsOf
+import com.isycat.cardstudio.mtg.model.MTG_FILES
 import com.isycat.cardstudio.mtg.render.frame.FrameLayer
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -91,7 +91,7 @@ object FrameCuts {
 
         companion object {
             /** The index the plugin bundles; empty when it has none. */
-            val BUNDLED: Index by lazy { BundledFiles.read(INDEX)?.decodeToString()?.let(::parse) ?: Index(emptyMap()) }
+            val BUNDLED: Index by lazy { MTG_FILES.read(INDEX)?.decodeToString()?.let(::parse) ?: Index(emptyMap()) }
 
             /** The index in [text] ([Index.text]'s format). */
             fun parse(text: String): Index = Index(

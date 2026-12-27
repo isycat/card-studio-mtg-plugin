@@ -2,10 +2,14 @@ package com.isycat.cardstudio.mtg.render
 
 import com.isycat.cardstudio.kit.print.PrintSize
 import com.isycat.cardstudio.mtg.model.MtgCard
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CardExportTest {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     /** "pokemon and magic cards might be 88.9x63.5/64/64.2 in our creators instead of 88x63, fix it". */
     @Test
     fun `a card prints 63 by 88 mm on the sheet, as do its layers`() {

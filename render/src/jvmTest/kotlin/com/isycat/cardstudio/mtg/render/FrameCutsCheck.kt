@@ -7,6 +7,7 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Surface
 import org.junit.jupiter.api.Tag
+import toolkit.files.FilePath
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -30,8 +31,8 @@ class FrameCutsCheck {
         out.deleteRecursively()
         out.mkdirs()
         val index = FrameCuts.Index.parse(File(cutsDir, "frame-cuts.tsv").readText())
-        val original = AssetPack.of(assets)
-        val cut = AssetPack.of(cutsDir)
+        val original = AssetPack.of(FilePath.of(assets.path))
+        val cut = AssetPack.of(FilePath.of(cutsDir.path))
         val frames = FrameCombinations.frames(FrameCombinations.seeds(seedDirs)).sortedBy { it.toString() }
         val stride = System.getProperty("mtg.cutsCheckStride")?.toInt() ?: 1
         val checked = frames.filterIndexed { i, _ -> i % stride == 0 }

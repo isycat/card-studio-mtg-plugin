@@ -1,29 +1,44 @@
 package com.isycat.cardstudio.mtg.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import com.isycat.cardstudio.kit.ui.CardEditorScreen
-import com.isycat.cardstudio.kit.ui.EditorPanes
-import com.isycat.cardstudio.kit.ui.LocalLabelWidth
+import com.isycat.cardstudio.kit.ui.ChipChoice
+import com.isycat.cardstudio.kit.ui.FramesNotice
+import com.isycat.cardstudio.mtg.model.Face
 import com.isycat.cardstudio.mtg.plugin.EditorSession
+import com.isycat.compose.ditto.PanelSpec
 
-/** The card editor tab: the kit's screen with the face shown's design and artwork, the face, and its words. */
+/**
+ * The card editor: the kit's screen with the face shown's design and artwork at the left and its words at the right, and
+ * a switch between the faces of a double-faced card.
+ */
 @Composable
-fun CardEditorScreen(session: EditorSession) {
+fun CardEditorScreen(session: EditorSession, modifier: Modifier = Modifier) {
     val editor = session.editor
-    LaunchedEffect(session) { session.scenes.follow({ editor.card?.let { it to editor.showing } }, { session.art.version }) }
-    CompositionLocalProvider(LocalLabelWidth provides LabelColumnWidth) {
-        CardEditorScreen(editor, session.actions, session.fields, session.sections) { card ->
-            EditorPanes(
-                left = { DesignPanel(session, card, session.icons, it) },
-                preview = { CardPreview(session, it) },
-                right = { TextPanel(session, card, session.icons, it) },
-            )
-        }
-    }
+    val faces = editor.faces
+    val arrivals by session.pack.arrivals.collectAsState()
+    LaunchedEffect(session) { session.scenes.follow({ editor.card to editor.showing }, { session.art.version to arrivals }) }
+    val card = editor.shown
+    val icons = session.icons
+    val pictures = remember(session) { ArtPanels(session) }
+    CardEditorScreen(
+        session,
+        remember(session) { cardView(session) },
+        listOf(PanelSpec(Sections.DESIGN, "Design") { DesignSection(session, card, icons) }) + pictures.of(card) +
+            listOf(
+                PanelSpec(Sections.CARD, "Card") { CardSection(session, card, icons) },
+                PanelSpec(Sections.INFO, "Set and collector line") { InfoSection(session, card) },
+                PanelSpec(Sections.MISC, "Misc") { MiscSection(session, card, icons) },
+            ),
+        modifier,
+        notice = { if (session.scenes.scene?.frameMissing == true) FramesNotice(session.actions, it) },
+        chips = { if (faces.doubleFaced) ChipChoice(FACES, editor.showing, faces::show) },
+    )
 }
 
-// The panels' labels take less room than the kit's default, leaving more for the fields.
-private val LabelColumnWidth = 92.dp
+private val FACES = listOf(Face.FRONT to "Front", Face.BACK to "Back")
