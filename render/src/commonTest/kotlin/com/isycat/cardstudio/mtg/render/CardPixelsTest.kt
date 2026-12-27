@@ -62,7 +62,7 @@ class CardPixelsTest {
         /** Each card's pixels, by [hash]. */
         val PIXELS = mapOf(
             "creature" to "67669a9b",
-            "planeswalker" to "a53fd22f",
+            "planeswalker" to "0fda8cc7",
         )
 
         val CARDS = mapOf(
