@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.mtg.render
 
 import androidx.compose.ui.geometry.Size
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.currentYear
 import com.isycat.cardstudio.kit.platform.getOrPut
@@ -241,7 +242,7 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
             if (stack.isEmpty()) return
             val image = frames.compose(stack) ?: return
             scene.add(CardElement.FRAME, FULL, label = label) { c ->
-                c.drawImageRect(image, FULL, FULL, FrameCompositor.SAMPLING, null, true)
+                c.drawPart(image, FULL, FULL, FrameCompositor.SAMPLING, null)
             }
         }
         add(outer, "Frame border")
@@ -683,7 +684,7 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
         scene.missing += frames.missing(layers)
         val bounds = ColorIndicator.RING.rect.offset(0f, dy)
         scene.add(CardElement.COLOR_INDICATOR, bounds) { c ->
-            c.drawImageRect(image, FULL, FULL.offset(0f, dy), FrameCompositor.SAMPLING, null, true)
+            c.drawPart(image, FULL, FULL.offset(0f, dy), FrameCompositor.SAMPLING, null)
         }
         return true
     }
@@ -987,13 +988,12 @@ class ArtPlacer(
                     imageFilter = ImageFilter.makeBlur((art.blur / cover).toFloat(), (art.blur / cover).toFloat(), FilterTileMode.DECAL)
                 }
             }
-        c.drawImageRect(
+        c.drawPart(
             image,
             Rect.makeXYWH(srcLeft, 0f, width, height),
             Rect.makeXYWH(-width / 2, -height / 2, width, height),
             FrameCompositor.SAMPLING,
             paint,
-            true,
         )
         c.restoreToCount(n)
     }

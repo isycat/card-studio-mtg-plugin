@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.render.frame.FrameLayer
 import com.isycat.cardstudio.mtg.render.frame.Turn
 import org.jetbrains.skia.BlendMode
@@ -58,7 +59,7 @@ internal class LayerDrawing(private val pack: AssetPack, private val grades: Fra
             c.drawRect(bounds, Paint().apply { color = fill ?: Color.BLACK })
         } else {
             val src = Rect.makeWH(picture.width.toFloat(), picture.height.toFloat())
-            c.drawImageRect(picture, src, bounds, FrameCompositor.SAMPLING, paintOf(layer), true)
+            c.drawPart(picture, src, bounds, FrameCompositor.SAMPLING, paintOf(layer))
         }
     }
 
@@ -66,7 +67,7 @@ internal class LayerDrawing(private val pack: AssetPack, private val grades: Fra
     fun cutTo(c: Canvas, masks: List<Image>, area: Rect, draw: () -> Unit) {
         masks.forEachIndexed { i, mask ->
             if (i > 0) c.saveLayer(null, Paint().apply { blendMode = BlendMode.SRC_IN })
-            c.drawImageRect(mask, Rect.makeWH(mask.width.toFloat(), mask.height.toFloat()), area, FrameCompositor.SAMPLING, null, true)
+            c.drawPart(mask, Rect.makeWH(mask.width.toFloat(), mask.height.toFloat()), area, FrameCompositor.SAMPLING, null)
             if (i > 0) c.restore()
         }
         if (masks.isEmpty()) return draw()

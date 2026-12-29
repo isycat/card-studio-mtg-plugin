@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.ui
 
+import com.isycat.cardstudio.kit.testing.putInto
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,7 +9,7 @@ import kotlin.test.assertTrue
 class TypeSuggestionsTest {
     private fun at(type: String, caret: Int = type.length) = TypeSuggestions.at(type, caret)
 
-    private fun words(type: String, caret: Int = type.length) = at(type, caret).map { it.text }
+    private fun words(type: String, caret: Int = type.length) = at(type, caret).map { it.offer.text }
 
     @Test
     fun `an empty line offers the likeliest types first`() {
@@ -19,9 +20,9 @@ class TypeSuggestionsTest {
     @Test
     fun `before the dash, the word being typed is matched against the supertypes and card types`() {
         val first = at("Legendary Cre").first()
-        assertEquals("Creature", first.text)
+        assertEquals("Creature", first.offer.text)
         assertEquals(10 until 13, first.replaces)
-        assertEquals("Card type", first.detail)
+        assertEquals("Card type", first.offer.detail)
         assertEquals("Enchantment", words("Legendary enc").first())
         assertFalse("Legendary" in words("Legendary L"), "a word already on the line isn't offered again")
     }
@@ -35,7 +36,7 @@ class TypeSuggestionsTest {
     @Test
     fun `after the dash, the subtypes of the types before it`() {
         assertEquals("Goblin", words("Creature — Gob").first())
-        assertEquals("Creature type", at("Creature — Gob").first().detail)
+        assertEquals("Creature type", at("Creature — Gob").first().offer.detail)
         assertTrue("Equipment" in words("Artifact Creature — Equ"))
         assertEquals("Adventure", words("Instant — Adv").first())
         assertEquals("Goblin", words("Kindred Instant — Gob").first())
@@ -55,8 +56,8 @@ class TypeSuggestionsTest {
     fun `the word at the caret is the one matched, and a pick replaces all of it`() {
         val type = "Cre — Elf"
         val first = at(type, 2).first()
-        assertEquals("Creature", first.text)
-        assertEquals("Creature — Elf" to 9, first.applyTo(type))
-        assertEquals("Legendary Creature " to 19, at("Legendary Cre").first().applyTo("Legendary Cre"))
+        assertEquals("Creature", first.offer.text)
+        assertEquals("Creature — Elf", first.putInto(type))
+        assertEquals("Legendary Creature ", at("Legendary Cre").first().putInto("Legendary Cre"))
     }
 }

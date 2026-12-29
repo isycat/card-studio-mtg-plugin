@@ -115,7 +115,7 @@ private fun FrameGroup(session: EditorSession, card: MtgCard, icons: FieldIcons)
     SettingRow("Background") {
         ColorField(misc.background, { v ->
             session.misc("background") { it.copy(background = v) }
-        }, Modifier.weight(1f).partField("background"), emptyLabel = "None (see-through)")
+        }, Modifier.weight(1f).partField("background"), emptyLabel = "See-through")
     }
 }
 

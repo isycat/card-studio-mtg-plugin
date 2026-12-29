@@ -1,24 +1,7 @@
 package com.isycat.cardstudio.mtg.ui
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import com.isycat.cardstudio.kit.ui.ControlHeight
 import com.isycat.cardstudio.kit.ui.Hint
 import com.isycat.cardstudio.kit.ui.KitIcons
 import com.isycat.cardstudio.kit.ui.PickOption
@@ -33,13 +16,12 @@ import com.isycat.cardstudio.mtg.model.CardLayouts
 import com.isycat.cardstudio.mtg.model.Design
 import com.isycat.cardstudio.mtg.model.FaceIcons
 import com.isycat.cardstudio.mtg.model.FrameColors
-import com.isycat.cardstudio.mtg.model.ManaSymbol
 import com.isycat.cardstudio.mtg.model.ManaSymbols
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.TypeLine
 import com.isycat.cardstudio.mtg.plugin.EditorSession
-import com.isycat.compose.ditto.Ditto
-import com.isycat.compose.ditto.Tooltip
+import com.isycat.compose.ditto.Choice
+import com.isycat.compose.ditto.SegmentedToggles
 
 /**
  * The frame, its colours and its extras. Each starts as the card's own, worked out the way real cards are (the colours
@@ -134,7 +116,7 @@ private fun FacesRows(session: EditorSession) {
     if (whole.back == null) return
     fun icons(v: String?) = session.editor.edit("design:faceIcons", whole = true) { it.copy(design = it.design.copy(faceIcons = v)) }
     val modal = FaceIcons.isModal(whole)
-    SettingRow("Kind") {
+    SettingRow("Type") {
         Segmented(
             options = listOf(false to "Transforms", true to "Modal"),
             selected = modal,
@@ -231,19 +213,17 @@ internal fun ColorsRow(card: MtgCard, icons: FieldIcons, onChange: (String?) -> 
     val auto = card.design.colors == null
     val shown = FrameColors.colorsOf(card)
     SettingRow("Colours") {
-        Row(
-            Modifier.weight(1f).height(ControlHeight),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ManaSymbols.COLORS.forEach { (letter, name) ->
-                val symbol = ManaSymbols.of(name) ?: return@forEach
-                ColorToggle(symbol, letter in shown, icons) {
-                    val next = if (letter in shown) shown.replace("$letter", "") else shown + letter
-                    onChange(FrameColors.normalise(next))
+        SegmentedToggles(
+            ManaSymbols.COLORS.mapNotNull { (letter, name) ->
+                ManaSymbols.of(name)?.let { symbol ->
+                    Choice(letter, symbol.displayName, iconOnly = true, picture = { SymbolIcon(symbol, icons) })
                 }
-            }
-        }
+            },
+            shown.toSet(),
+            { onChange(FrameColors.normalise(it.joinToString(""))) },
+            Modifier.weight(1f),
+            fill = true,
+        )
     }
     val described = if (shown.isEmpty()) "colourless" else shown.map { ManaSymbols.nameOf(it) }.joinToString(" and ")
     if (auto) {
@@ -263,23 +243,3 @@ private fun autoSource(card: MtgCard): String = when {
     card.cost.isBlank() -> "From the colour indicator"
     else -> "From the mana cost and colour indicator"
 }
-
-/** A colour's mana symbol, bright while the frame has the colour and faded while it doesn't; clicking it switches. */
-@Composable
-private fun ColorToggle(symbol: ManaSymbol, on: Boolean, icons: FieldIcons, onClick: () -> Unit) {
-    Tooltip(symbol.displayName) {
-        Box(
-            Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .border(2.dp, if (on) Ditto.colors.primary else Color.Transparent, CircleShape)
-                .clickable(role = Role.Checkbox, onClick = onClick)
-                .pointerHoverIcon(PointerIcon.Hand),
-            contentAlignment = Alignment.Center,
-        ) {
-            SymbolIcon(symbol, icons, size = 22.dp, modifier = Modifier.alpha(if (on) 1f else OFF_ALPHA))
-        }
-    }
-}
-
-private const val OFF_ALPHA = 0.3f

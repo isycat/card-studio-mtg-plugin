@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.mtg.ui
 
-import com.isycat.cardstudio.kit.ui.Suggestion
+import com.isycat.compose.ditto.CaretOffer
+import com.isycat.compose.ditto.Suggestion
 import com.isycat.compose.ditto.matchScore
 
 /**
@@ -14,7 +15,7 @@ object TypeSuggestions {
     const val DASH = "—"
 
     /** The suggestions for the word at [caret] in [type], at most [limit] of them. */
-    fun at(type: String, caret: Int, limit: Int = LIMIT): List<Suggestion> {
+    fun at(type: String, caret: Int, limit: Int = LIMIT): List<CaretOffer> {
         if (caret !in 0..type.length) return emptyList()
         var start = caret
         while (start > 0 && type[start - 1] !in BREAKS) start--
@@ -33,22 +34,25 @@ object TypeSuggestions {
             dash != null -> emptyList()
             else -> {
                 val subtypesFollow = DASHES.find(type) == null && words(before).any { it in HAVE_SUBTYPES }
-                val dashFirst = if (subtypesFollow) listOf(Suggestion(DASH, range, "Then the subtypes")) else emptyList()
-                (dashFirst + candidates.map { (w, d) -> Suggestion(w, range, d) }).take(limit)
+                val dashFirst = if (subtypesFollow) listOf(word(DASH, range, "Then the subtypes")) else emptyList()
+                (dashFirst + candidates.map { (w, d) -> word(w, range, d) }).take(limit)
             }
         }
     }
 
     // The candidates [word] matches, best first; none when it's one of them typed in full, as it's written.
-    private fun matches(word: String, candidates: List<Pair<String, String>>, range: IntRange, limit: Int): List<Suggestion> =
+    private fun matches(word: String, candidates: List<Pair<String, String>>, range: IntRange, limit: Int): List<CaretOffer> =
         if (candidates.any { it.first == word }) {
             emptyList()
         } else {
             candidates.mapNotNull { offered -> matchScore(offered.first, word)?.let { offered to it } }
                 .sortedByDescending { it.second }
                 .take(limit)
-                .map { (offered, _) -> Suggestion(offered.first, range, offered.second) }
+                .map { (offered, _) -> word(offered.first, range, offered.second) }
         }
+
+    // [text] in place of [range], with a space after it for the next word.
+    private fun word(text: String, range: IntRange, detail: String) = CaretOffer(Suggestion(text, detail), range, "$text ")
 
     /** The subtypes the types in [types] (the line before its dash) can have, each with what kind it is. */
     fun subtypesFor(types: String): List<Pair<String, String>> {

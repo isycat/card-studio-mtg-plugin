@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.model.LoyaltyAbilities
 import com.isycat.cardstudio.mtg.model.LoyaltyAbilities.Ability
 import com.isycat.cardstudio.mtg.render.frame.Piece
@@ -99,25 +100,31 @@ class PlaneswalkerAbilities(private val pack: AssetPack) {
             val edge =
                 pack.image(if (i % 2 == 0) PlaneswalkerFrames.LIGHT_TO_DARK else PlaneswalkerFrames.DARK_TO_LIGHT) ?: return@forEachIndexed
             val h = PlaneswalkerLayout.BAND_EDGE
-            c.drawImageRect(
+            c.drawPart(
                 edge,
                 Rect.makeWH(edge.width.toFloat(), edge.height.toFloat()),
-                Rect(area.x, bottom - h / 2, area.right, bottom + h / 2),
+                Rect(
+                    area.x,
+                    bottom - h / 2,
+                    area.right,
+                    bottom + h / 2,
+                ),
                 FrameCompositor.SAMPLING,
                 Paint().apply {
                     blendMode = BlendMode.SRC
                     colorFilter = TEAR
                 },
-                true,
             )
         }
-        c.drawImageRect(
+        c.drawPart(
             mask,
             Rect.makeWH(mask.width.toFloat(), mask.height.toFloat()),
             full,
             FrameCompositor.SAMPLING,
-            Paint().apply { blendMode = BlendMode.DST_IN },
-            true,
+            Paint().apply {
+                blendMode =
+                    BlendMode.DST_IN
+            },
         )
         c.restoreToCount(n)
     }
@@ -130,14 +137,7 @@ class PlaneswalkerAbilities(private val pack: AssetPack) {
     fun drawBadges(c: Canvas, laid: Laid) = laid.bands.forEach { band ->
         val (badge, top) = badgeOf(band) ?: return@forEach
         val image = pack.image(badge.src) ?: return@forEach
-        c.drawImageRect(
-            image,
-            Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
-            badge.rect(top),
-            FrameCompositor.SAMPLING,
-            null,
-            true,
-        )
+        c.drawPart(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), badge.rect(top), FrameCompositor.SAMPLING, null)
     }
 
     /** The costs in the badges, in the white small capitals. */

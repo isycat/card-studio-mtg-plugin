@@ -4,10 +4,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -134,7 +133,7 @@ class EditorTest {
 
     @Test
     fun `misc unfolds`() = TestCards.archivist.copy(misc = Misc(watermark = "guild-azorius")).inEditor(height = 2600) {
-        onAllNodesWithContentDescription("Open").onLast().performClick()
+        onNodeWithContentDescription("Misc").performClick()
         waitForIdle()
         screenshot("misc")
         onNodeWithText("Reset all overrides").performScrollTo().performClick()

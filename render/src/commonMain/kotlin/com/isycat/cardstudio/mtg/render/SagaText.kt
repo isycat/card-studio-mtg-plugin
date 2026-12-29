@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.model.SagaChapters
 import com.isycat.cardstudio.mtg.render.frame.Piece
 import com.isycat.cardstudio.mtg.render.frame.SagaFrames
@@ -72,19 +73,12 @@ class SagaText(private val pack: AssetPack, private val grades: FrameGrades = Fr
                     SagaLayout.DIVIDER_WIDTH,
                     SagaLayout.DIVIDER_HEIGHT,
                 )
-                c.drawImageRect(it, Rect.makeWH(it.width.toFloat(), it.height.toFloat()), r, FrameCompositor.SAMPLING, dividerPaint, true)
+                c.drawPart(it, Rect.makeWH(it.width.toFloat(), it.height.toFloat()), r, FrameCompositor.SAMPLING, dividerPaint)
             }
             badge?.let { image ->
                 badgeTops(band).forEach { top ->
                     val r = Rect.makeXYWH(SagaLayout.BADGE.x, top, SagaLayout.BADGE.w, SagaLayout.BADGE.h)
-                    c.drawImageRect(
-                        image,
-                        Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
-                        r,
-                        FrameCompositor.SAMPLING,
-                        badgePaint,
-                        true,
-                    )
+                    c.drawPart(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), r, FrameCompositor.SAMPLING, badgePaint)
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.RecentlyUsed
 import com.isycat.cardstudio.kit.platform.getOrPut
@@ -150,11 +151,11 @@ class FrameCompositor(
             c.saveLayer(null, null)
             masks.forEachIndexed { i, mask ->
                 if (i > 0) c.saveLayer(null, Paint().apply { blendMode = BlendMode.SRC_IN })
-                c.drawImageRect(mask, Rect.makeWH(mask.width.toFloat(), mask.height.toFloat()), FULL, SAMPLING, null, true)
+                c.drawPart(mask, Rect.makeWH(mask.width.toFloat(), mask.height.toFloat()), FULL, SAMPLING, null)
                 if (i > 0) c.restore()
             }
             if (masks.isNotEmpty()) c.saveLayer(null, Paint().apply { blendMode = BlendMode.SRC_IN })
-            c.drawImageRect(sofar, from, to, SAMPLING, null, true)
+            c.drawPart(sofar, from, to, SAMPLING, null)
             if (masks.isNotEmpty()) c.restore()
             c.restore()
         } finally {

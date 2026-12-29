@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.model.CardLayouts
 import com.isycat.cardstudio.mtg.model.FrameColors
 import com.isycat.cardstudio.mtg.model.MtgCard
@@ -129,7 +130,7 @@ class Marks(private val pack: AssetPack) {
         val h = image.height.toFloat()
         val scale = min(box.w / w, box.h / h)
         val r = Rect.makeXYWH(box.centerX - w * scale / 2, box.centerY - h * scale / 2, w * scale, h * scale)
-        return r to { c -> c.drawImageRect(image, Rect.makeWH(w, h), r, FrameCompositor.SAMPLING, null, true) }
+        return r to { c -> c.drawPart(image, Rect.makeWH(w, h), r, FrameCompositor.SAMPLING, null) }
     }
 
     private fun svgMark(svg: Svg) = Mark(svg.width, svg.height) { c, r -> svg.draw(c, r.left, r.top, r.width, r.height) }
@@ -138,7 +139,7 @@ class Marks(private val pack: AssetPack) {
         val image = images.image(source) ?: return null
         val w = image.width.toFloat()
         val h = image.height.toFloat()
-        return Mark(w, h) { c, r -> c.drawImageRect(image, Rect.makeWH(w, h), r, FrameCompositor.SAMPLING, null, true) }
+        return Mark(w, h) { c, r -> c.drawPart(image, Rect.makeWH(w, h), r, FrameCompositor.SAMPLING, null) }
     }
 
     // The pack's watermark or set watermark [choice] names, or the picture it is.

@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render.frame
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.model.ManaSymbol
 import com.isycat.cardstudio.mtg.render.Box
 import com.isycat.cardstudio.mtg.render.Fonts
@@ -436,13 +437,12 @@ class TextBox(
                 is Item.Text -> canvas.drawTextLine(item.line, item.x, item.baseline, paint)
                 is Item.Symbol -> item.svg.draw(canvas, item.rect.left, item.rect.top, item.rect.width, item.rect.height)
                 is Item.Picture ->
-                    canvas.drawImageRect(
+                    canvas.drawPart(
                         item.image,
                         Rect.makeWH(item.image.width.toFloat(), item.image.height.toFloat()),
                         item.rect,
                         FrameCompositor.SAMPLING,
                         null,
-                        true,
                     )
             }
         }

@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.model.StationThresholds
 import com.isycat.cardstudio.mtg.render.frame.M15Layout
 import com.isycat.cardstudio.mtg.render.frame.Piece
@@ -217,7 +218,7 @@ class StationText(private val pack: AssetPack) {
     )
 
     private fun draw(c: Canvas, image: Image, r: Rect) =
-        c.drawImageRect(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), r, FrameCompositor.SAMPLING, null, true)
+        c.drawPart(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), r, FrameCompositor.SAMPLING, null)
 
     private companion object {
         // The figures' middle is about a third of their size above the baseline.

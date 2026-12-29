@@ -8,9 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.isycat.cardstudio.kit.ui.CardEditorScreen
 import com.isycat.cardstudio.kit.ui.CardFrame
-import com.isycat.cardstudio.kit.ui.ChipChoice
 import com.isycat.cardstudio.kit.ui.FramesNotice
 import com.isycat.cardstudio.kit.ui.rememberPart
+import com.isycat.cardstudio.kit.ui.viewChoice
 import com.isycat.cardstudio.mtg.model.Face
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.plugin.EditorSession
@@ -28,20 +28,23 @@ fun CardEditorScreen(session: EditorSession, modifier: Modifier = Modifier) {
     LaunchedEffect(session) { session.scenes.follow({ editor.card to editor.showing }, { session.art.version to arrivals }) }
     val card = editor.shown
     val words = rememberPart(card.words())
+    // The numbers on the card are in the Card panel only: a step of dragging one composes no other.
+    val rest = rememberPart(words.copy(pt = "", loyalty = ""))
+    val other = rememberPart(card.copy(pt = "", loyalty = ""))
     val icons = session.icons
     val pictures = remember(session) { ArtPanels(session) }
     CardEditorScreen(
         session,
         remember(session) { cardView(session) },
-        listOf(PanelSpec(Sections.DESIGN, "Design") { DesignSection(session, words, icons) }) + pictures.of(card) +
+        listOf(PanelSpec(Sections.DESIGN, "Design") { DesignSection(session, rest, icons) }) + pictures.of(card) +
             listOf(
                 PanelSpec(Sections.CARD, "Card") { CardSection(session, words, icons) },
-                PanelSpec(Sections.INFO, "Set and collector line") { InfoSection(session, words) },
-                PanelSpec(Sections.MISC, "Misc") { MiscSection(session, card, icons) },
+                PanelSpec(Sections.INFO, "Set and collector line") { InfoSection(session, rest) },
+                PanelSpec(Sections.MISC, "Misc") { MiscSection(session, other, icons) },
             ),
         modifier,
         notice = { FramesNotice(session.actions, session.scenes.scene?.frame ?: CardFrame.Own, it) },
-        chips = { if (faces.doubleFaced) ChipChoice(FACES, editor.showing, faces::show) },
+        bar = if (faces.doubleFaced) listOf(viewChoice(FACES, editor.showing, faces::show)) else emptyList(),
     )
 }
 

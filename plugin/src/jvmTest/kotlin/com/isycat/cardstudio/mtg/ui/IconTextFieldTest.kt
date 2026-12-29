@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -35,7 +35,7 @@ class IconTextFieldTest {
                 }, FieldIcons.DISCS, Modifier.testTag("field"))
             }
         }
-        val field = onNodeWithTag("field")
+        val field = onNode(hasSetTextAction())
         field.performClick()
         field.performTextInputSelection(TextRange(text.length))
         "[g] or [w/u] [t]".forEach { c ->
@@ -78,7 +78,7 @@ class IconTextFieldTest {
                 )
             }
         }
-        val field = onNodeWithTag("field")
+        val field = onNode(hasSetTextAction())
         field.performClick()
         field.performTextInput("Cre")
         waitForIdle()

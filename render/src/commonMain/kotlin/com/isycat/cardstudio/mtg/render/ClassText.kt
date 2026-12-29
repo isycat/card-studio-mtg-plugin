@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.pictures.drawPart
 import com.isycat.cardstudio.mtg.model.ClassLevels
 import com.isycat.cardstudio.mtg.render.frame.ClassLayout
 import com.isycat.cardstudio.mtg.render.frame.Piece
@@ -85,14 +86,7 @@ class ClassText(private val pack: AssetPack, private val text: CardText) {
     fun drawBars(c: Canvas, laid: Laid) {
         val image = pack.image(ClassLayout.BAR) ?: return
         laid.bars.forEach { bar ->
-            c.drawImageRect(
-                image,
-                Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
-                bar.rect,
-                FrameCompositor.SAMPLING,
-                null,
-                true,
-            )
+            c.drawPart(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), bar.rect, FrameCompositor.SAMPLING, null)
         }
     }
 

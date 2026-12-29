@@ -1,30 +1,28 @@
 package com.isycat.cardstudio.mtg.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.text.MarkupPart
-import com.isycat.cardstudio.kit.ui.MarkupTextField
-import com.isycat.cardstudio.kit.ui.MenuGroup
-import com.isycat.cardstudio.kit.ui.MenuIcon
-import com.isycat.cardstudio.kit.ui.MenuLetter
-import com.isycat.cardstudio.kit.ui.Suggestion
-import com.isycat.cardstudio.kit.ui.SymbolMenu
 import com.isycat.cardstudio.kit.ui.SymbolPicker
+import com.isycat.cardstudio.kit.ui.SymbolTextField
+import com.isycat.cardstudio.kit.ui.letterPick
+import com.isycat.cardstudio.kit.ui.symbolPick
 import com.isycat.cardstudio.mtg.model.ManaSymbol
 import com.isycat.cardstudio.mtg.model.ManaSymbols
 import com.isycat.cardstudio.mtg.model.Markup
 import com.isycat.cardstudio.mtg.model.SymbolGroup
+import com.isycat.compose.ditto.CaretOffer
 import com.isycat.compose.ditto.DittoIcons
+import com.isycat.compose.ditto.PickGroup
 
 /**
- * A text field for card text with icon markup, edited in place ([MarkupTextField]): `[white]`, `{T}` and `[2/blue]`
+ * A text field for card text with icon markup, edited in place ([SymbolTextField]): `[white]`, `{T}` and `[2/blue]`
  * show as their symbols unless the caret is inside them. With [symbols], a button in the field offers every symbol to
  * insert at the caret, or with [manaOnly] just the mana symbols. With [pickerInline], the symbols are laid out under the
  * field instead of behind the button.
  *
- * [parse] and [printed] are [com.isycat.cardstudio.kit.ui.IconLayout]'s: the mana cost reads symbols written without
- * brackets (`2wu`). [suggest] offers words for the one at the caret, listed under the field while it has focus.
+ * [parse] finds the symbols: the mana cost reads ones written without brackets (`2wu`). [suggest] offers words for the one at the caret, listed under the field while it has focus.
  */
 @Composable
 fun IconTextField(
@@ -38,20 +36,18 @@ fun IconTextField(
     manaOnly: Boolean = false,
     pickerInline: Boolean = false,
     parse: (String) -> List<MarkupPart> = Markup::parse,
-    printed: (String, Int) -> Char = { text, i -> text[i] },
-    suggest: ((text: String, caret: Int) -> List<Suggestion>)? = null,
-    onSubmit: () -> Unit = {},
+    suggest: ((text: String, caret: Int) -> List<CaretOffer>)? = null,
+    onSubmit: (() -> Unit)? = null,
     onFocusLost: () -> Unit = {},
 ) {
-    val picker =
-        if (!symbols) {
-            null
-        } else if (manaOnly) {
-            SymbolPicker("Add mana", icon = DittoIcons.KeyboardArrowDown) { onPick -> SymbolMenu(icons, true, onPick) }
-        } else {
-            SymbolPicker("Insert a symbol") { onPick -> SymbolMenu(icons, false, onPick) }
+    val picker = remember(icons, symbols, manaOnly) {
+        when {
+            !symbols -> null
+            manaOnly -> SymbolPicker("Add mana", icon = DittoIcons.KeyboardArrowDown) { symbolGroups(icons, manaOnly = true) }
+            else -> SymbolPicker("Insert a symbol") { symbolGroups(icons, manaOnly = false) }
         }
-    MarkupTextField(
+    }
+    SymbolTextField(
         value,
         onValueChange,
         icons,
@@ -61,7 +57,6 @@ fun IconTextField(
         placeholder = placeholder,
         picker = picker,
         pickerInline = pickerInline,
-        printed = printed,
         suggest = suggest,
         onSubmit = onSubmit,
         onFocusLost = onFocusLost,
@@ -73,20 +68,16 @@ fun IconTextField(
  * the others), and the characters card text uses that keyboards lack (—, •, −). Each says its token when pointed at, so
  * it's learnt by using it. With [manaOnly], just the mana. Generic mana above 10 is typed (`[12]`).
  */
-@Composable
-internal fun SymbolMenu(icons: FieldIcons, manaOnly: Boolean = false, onPick: (String) -> Unit) = SymbolMenu(MENU_WIDTH) {
-    SymbolGroup.entries.filter { !manaOnly || it != SymbolGroup.ACTIONS }.forEach { group ->
-        MenuGroup(group.displayName) {
-            ManaSymbols.ALL.filter { it.group == group && it.inMenu() }.forEach { symbol ->
-                val icon = icons.symbol(symbol) ?: return@forEach
-                MenuIcon("${symbol.displayName}  ${symbol.token}", icon) { onPick(symbol.token) }
-            }
-        }
+private fun symbolGroups(icons: FieldIcons, manaOnly: Boolean): List<PickGroup<String>> {
+    val symbols = SymbolGroup.entries.filter { !manaOnly || it != SymbolGroup.ACTIONS }.map { group ->
+        PickGroup(
+            group.displayName,
+            ManaSymbols.ALL.filter { it.group == group && it.inMenu() }.mapNotNull { symbol ->
+                icons.symbol(symbol)?.let { symbolPick(symbol.token, symbol.displayName, it) }
+            },
+        )
     }
-    if (manaOnly) return@SymbolMenu
-    MenuGroup("Characters") {
-        LETTERS.forEach { (letter, name) -> MenuLetter(letter, name) { onPick(letter) } }
-    }
+    return if (manaOnly) symbols else symbols + PickGroup("Characters", LETTERS)
 }
 
 // Generic mana from 0 to 10, and X, Y, Z, ½ and ∞: higher numbers are rare enough to type.
@@ -97,10 +88,8 @@ private const val MENU_GENERIC_MAX = 10
 // The characters card text needs that keyboards don't have, with what they're for.
 private val LETTERS =
     listOf(
-        "—" to "Em dash, as in Creature — Elf and Choose one —",
-        "•" to "Bullet, before each mode",
-        "−" to "Minus sign, as in a −3 loyalty ability",
-        "Æ" to "Æ, as in Æther",
+        letterPick("—", "Em dash", "As in Creature — Elf and Choose one —"),
+        letterPick("•", "Bullet", "Before each mode"),
+        letterPick("−", "Minus sign", "As in a −3 loyalty ability"),
+        letterPick("Æ", "Æ", "As in Æther"),
     )
-
-private val MENU_WIDTH = 320.dp
