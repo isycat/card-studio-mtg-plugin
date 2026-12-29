@@ -19,6 +19,7 @@ import com.isycat.cardstudio.mtg.model.Design
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.Rarity
 import com.isycat.cardstudio.mtg.plugin.EditorSession
+import com.isycat.cardstudio.mtg.render.InfoRows
 import com.isycat.compose.ditto.DittoIcons
 
 /**
@@ -54,13 +55,13 @@ internal fun InfoSection(session: EditorSession, card: MtgCard) {
         SettingRow("Language") {
             PanelField(info.language, { v ->
                 info("language") { it.copy(language = v.trim().uppercase().take(LANGUAGE_MAX)) }
-            }, Modifier.width(LANGUAGE_WIDTH).selectsPart("info"), placeholder = "EN")
+            }, Modifier.width(LANGUAGE_WIDTH).partField("info", InfoRows.LANGUAGE), placeholder = "EN")
         }
     }
     SettingRow("Artist") {
         PanelField(info.artist, { v ->
             info("artist") { it.copy(artist = v) }
-        }, Modifier.weight(1f).selectsPart("info"))
+        }, Modifier.weight(1f).partField("info", InfoRows.ARTIST))
     }
     if (older) {
         val prints = when (card.design.frame) {
@@ -76,7 +77,7 @@ internal fun InfoSection(session: EditorSession, card: MtgCard) {
     SettingRow("Note") {
         PanelField(card.misc.note, { v ->
             session.misc("note") { it.copy(note = v) }
-        }, Modifier.weight(1f).selectsPart("info"), placeholder = "e.g. Promo Pack")
+        }, Modifier.weight(1f).partField("info", InfoRows.NOTE), placeholder = "e.g. Promo Pack")
     }
     SettingHint(
         "The set code picks the set symbol and the rarity its colour. Letter replaces or hides the rarity's letter (promos " +
@@ -96,7 +97,7 @@ private fun RarityMarkRow(info: CardInfo, change: ((CardInfo) -> CardInfo) -> Un
         PanelField(
             text.orEmpty(),
             { v -> change { it.copy(rarityText = v.ifEmpty { null }) } },
-            Modifier.weight(1f).selectsPart("info"),
+            Modifier.weight(1f).partField("info", InfoRows.LETTER),
             placeholder = if (hidden) "None" else "${info.rarity.letter}, the rarity's letter",
             trailing = {
                 SmallIconButton(

@@ -152,6 +152,7 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
             scene.missing.distinct(),
             scene.layerDefaults(),
             scene.slots,
+            scene.infoRows,
         )
     }
 
@@ -805,12 +806,16 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
         val card = scene.card
         if (scene.older != null) {
             olderInfo.lines(card, year, hasPt, OlderInfo.Ink(scene.barText, scene.barShadow != null)) { styled(card, "info", it) }
-                .forEach { scene.text(CardElement.INFO, it.laid, it.key, it.label) }
+                .forEach {
+                    scene.text(CardElement.INFO, it.laid, it.key, it.label)
+                    scene.infoRows += it.rows
+                }
             return
         }
         val drop = if (CardLayouts.of(card) == CardLayouts.BATTLE) BattleLayout.INFO_DROP else 0f
         val line = CollectorLine(card, year, hasPt, StyledText.styleOf(card, "info"), drop)
         scene.text(CardElement.INFO, line.bounds, line.blackInk) { line.draw(it) }
+        scene.infoRows += line.rows
     }
 
     /** [box] with the card's text style for [part] (and for every part) laid over it. */

@@ -28,6 +28,9 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
     override fun edits(field: String): Boolean =
         field in CARD_FIELDS || (field.startsWith(Parts.ADVENTURE) && field.removePrefix(Parts.ADVENTURE) in ADVENTURE_FIELDS)
 
+    /** The set symbol and the collector line are edited together. */
+    override fun editorOf(field: String): String = if (field == "set") "info" else field
+
     /** An adventure's field is its own part; every other field is the part before its first `:`. */
     override fun partOf(field: String): String = if (field.startsWith(Parts.ADVENTURE)) field else field.substringBefore(':')
 
@@ -78,7 +81,7 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
                         editor.edit("loyalty") { it.copy(loyalty = v) }
                     }, fills(), placeholder = "e.g. 4", onSubmit = onClose)
                 }
-            "set", "info" -> panel("Set and collector line", 440.dp) { InfoSection(session, card) }
+            "set", "info" -> collectorLine()
             "watermark" -> panel("Watermark", 380.dp, hint = OnCardEdit.ESCAPE_FINISHES) { MarksGroup(session, card) }
             "color-indicator" ->
                 panel("Colours", 360.dp, hint = null) {
@@ -88,6 +91,11 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
                 }
             else -> null
         }
+    }
+
+    private fun collectorLine() = panel("Set and collector line", 440.dp) {
+        InfoSection(session, card)
+        LegalRows(session, card)
     }
 
     // The second spell's fields (an adventure's, an omen's, a split card's other half).

@@ -75,6 +75,9 @@ internal class SceneParts(val card: MtgCard, val faces: Faces? = null, val relea
     /** Where fields are laid out, drawn or not, so an empty one can be clicked where it would print ([CardScene.slots]). */
     val slots = mutableListOf<CardHitMap.Field>()
 
+    /** Where the rows of the collector line's editor are printed ([CardScene.infoRows]). */
+    val infoRows = mutableListOf<CardHitMap.Row>()
+
     fun slot(key: String, element: CardElement, box: Box, label: String = element.displayName) {
         slots += CardHitMap.Field(key, label, box.x, box.y, box.right, box.bottom)
     }

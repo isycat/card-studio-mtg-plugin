@@ -40,6 +40,7 @@ import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.model.TypeLine
 import com.isycat.cardstudio.mtg.plugin.EditorSession
 import com.isycat.cardstudio.mtg.render.CollectorLine
+import com.isycat.cardstudio.mtg.render.InfoRows
 import kotlin.math.roundToInt
 
 /**
@@ -276,10 +277,8 @@ private const val SET_CODE = "\u0000set"
 @Composable
 private fun TextGroup(session: EditorSession, card: MtgCard) {
     val misc = card.misc
-    // The older frames never have a bar above the flavour text; the 2003 frame prints its legal line at the left, the
-    // 1997 frame in the middle, and the 1993 frame none unless the card gives one.
-    val frame = card.design.frame
-    val older = frame in Design.OLDER_FRAMES
+    // The older frames never have a bar above the flavour text.
+    val older = card.design.frame in Design.OLDER_FRAMES
     GroupTitle("Text")
     SwitchSetting("Reminder text in italics", misc.italicReminders, hint = "The words in brackets, as printed") { v ->
         session.misc("italic-reminders") { it.copy(italicReminders = v) }
@@ -294,6 +293,17 @@ private fun TextGroup(session: EditorSession, card: MtgCard) {
         }, -RULES_SIZE_RANGE..RULES_SIZE_RANGE, Modifier.selectsPart("rules"), unit = "px")
     }
     SettingHint("Long text still shrinks to fit its box.")
+    LegalRows(session, card)
+}
+
+/** The legal line and the licence line over it: in the Misc panel, and in the collector line's editor on the card. */
+@Composable
+internal fun LegalRows(session: EditorSession, card: MtgCard) {
+    val misc = card.misc
+    // The 2003 frame prints its legal line at the left, the 1997 frame in the middle, and the 1993 frame none unless the
+    // card gives one.
+    val frame = card.design.frame
+    val older = frame in Design.OLDER_FRAMES
     val legal = misc.labels.legal
     val where = when (frame) {
         Design.FRAME_2003 -> "Bottom left, before the number"
@@ -319,7 +329,7 @@ private fun TextGroup(session: EditorSession, card: MtgCard) {
             PanelField(
                 legal.orEmpty(),
                 { v -> session.labels("legal") { it.copy(legal = v.ifEmpty { null }) } },
-                Modifier.weight(1f).selectsPart("info"),
+                Modifier.weight(1f).partField("info", InfoRows.LEGAL),
                 placeholder = Labels.legalOf(card.design.frame),
             )
         }
@@ -331,7 +341,7 @@ private fun TextGroup(session: EditorSession, card: MtgCard) {
             PanelField(
                 misc.labels.licence,
                 { v -> session.labels("licence") { it.copy(licence = v) } },
-                Modifier.weight(1f).selectsPart("info"),
+                Modifier.weight(1f).partField("info", InfoRows.LICENCE),
                 placeholder = "None",
             )
         }

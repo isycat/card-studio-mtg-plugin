@@ -25,7 +25,8 @@ import org.jetbrains.skia.Picture
  * [missing] lists the pictures the design needs that the asset pack doesn't have, so the editor can say so.
  * [layerDefaults] holds the layers an element's text goes on when the card doesn't choose them, by element id, where
  * that isn't the element's [CardElement.defaultTags] (black text keeps off the white layer). [slots] are where the
- * layout puts fields, whether they're printed or empty, named as the [hits] name them.
+ * layout puts fields, whether they're printed or empty, named as the [hits] name them. [infoRows] are where the rows of the
+ * collector line's editor are printed.
  */
 class CardScene(
     val size: Size,
@@ -34,6 +35,7 @@ class CardScene(
     val missing: List<String> = emptyList(),
     val layerDefaults: Map<String, List<String>> = emptyMap(),
     val slots: List<CardHitMap.Field> = emptyList(),
+    val infoRows: List<CardHitMap.Row> = emptyList(),
 ) {
     /** The layers [element] goes on when the card doesn't choose them. */
     fun layerDefaultsOf(element: CardElement): List<String> = layerDefaults[element.id] ?: element.defaultTags
@@ -56,8 +58,9 @@ class CardScene(
                 // Pieces apart from each other keep a box each, so nothing between them is covered.
                 val boxes = if (id in APART) pieces + listOfNotNull(slot) else listOf((pieces + listOfNotNull(slot)).reduce(::merged))
                 val label = printed[id]?.first()?.label ?: laidOut.getValue(id).label
+                val rows = if (id == "info") infoRows else emptyList()
                 boxes.map { it.intersect(card) }.filter { it.width > 0f && it.height > 0f }
-                    .map { CardHitMap.Field(id, label, it.left, it.top, it.right, it.bottom) }
+                    .map { CardHitMap.Field(id, label, it.left, it.top, it.right, it.bottom, rows = rows) }
             },
         )
     }

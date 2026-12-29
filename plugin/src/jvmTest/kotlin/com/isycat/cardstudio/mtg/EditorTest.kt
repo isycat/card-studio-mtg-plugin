@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,9 +21,12 @@ import com.isycat.cardstudio.mtg.model.Adventure
 import com.isycat.cardstudio.mtg.model.ArtLayer
 import com.isycat.cardstudio.mtg.model.Design
 import com.isycat.cardstudio.mtg.model.Face
+import com.isycat.cardstudio.mtg.model.Labels
 import com.isycat.cardstudio.mtg.model.Misc
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.plugin.EditorSession
+import com.isycat.cardstudio.mtg.render.InfoRows
+import com.isycat.cardstudio.mtg.ui.Sections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -33,6 +37,27 @@ import kotlin.test.assertTrue
 class EditorTest {
     @Test
     fun `Tab hides the panels after a click on the card, and F6 goes round them`() = TestCards.elves.inEditor { checkPanelKeys() }
+
+    @Test
+    fun `panels hidden for want of room come back with a wider window, and a button shows hidden ones`() =
+        TestCards.elves.inEditor(opensAt = 800) {
+            checkPanelRoom()
+        }
+
+    @Test
+    fun `Tab after a field edited on the card goes to the next one, and hiding the panels doesn't move the card`() =
+        TestCards.elves.inEditor { checkTabAfterField("name") }
+
+    @Test
+    fun `Tab goes round the fields of the panels`() = TestCards.elves.inEditor { checkTabInPanels("Name") }
+
+    @Test
+    fun `Escape puts back what the name said`() = TestCards.elves.inEditor { checkEscape("Name") }
+
+    @Test
+    fun `the edge of a floating panel leaves the columns as wide as they are`() = TestCards.elves.inEditor {
+        checkFloatingEdge(Sections.CARD)
+    }
 
     @Test
     fun `a double click on a printed field gives its editor the keyboard`() = TestCards.elves.inEditor { checkDoubleClick("name") }
@@ -72,6 +97,38 @@ class EditorTest {
             opensEach("name", "cost", "type", "rules", "pt", "set", "info")
             clickOnCard("cost")
             screenshot("on-card-cost")
+        }
+    }
+
+    /** The collector line's rows, by a text that each prints. */
+    @Test
+    fun `a click on the collector line puts the caret in what was clicked`() {
+        val info = TestCards.archivist.info.copy(artist = "Inkwell")
+        val labels = Labels(legal = "Legal words", licence = "Licence words")
+        val modern = TestCards.archivist.copy(info = info, misc = Misc(note = "Promo", labels = labels))
+        val rows = mapOf(
+            InfoRows.SET to info.set,
+            InfoRows.NUMBER to info.number,
+            InfoRows.LANGUAGE to info.language,
+            InfoRows.ARTIST to info.artist,
+            InfoRows.NOTE to "Promo",
+            InfoRows.LEGAL to "Legal words",
+            InfoRows.LICENCE to "Licence words",
+        )
+        val olderRows = setOf(InfoRows.NUMBER, InfoRows.ARTIST, InfoRows.LEGAL)
+        val older = modern.copy(design = modern.design.copy(frame = Design.FRAME_2003))
+        for ((card, its) in listOf(modern to rows, older to rows.filterKeys { it in olderRows })) {
+            card.inEditor { session ->
+                val printed = checkNotNull(drawn().scene.hits.of("info")).rows.associate { it.id to it.box }
+                assertEquals(its.keys, printed.keys - InfoRows.LETTER)
+                for ((row, text) in its) {
+                    clickAt(printed.getValue(row).run { Offset((left + right) / 2, (top + bottom) / 2) })
+                    assertEquals("info" to text, session.editor.onCard.field to typing(), row)
+                    if (row == InfoRows.LEGAL) screenshot("on-card-legal-${card.design.frame}")
+                    session.editor.onCard.close()
+                    waitForIdle()
+                }
+            }
         }
     }
 

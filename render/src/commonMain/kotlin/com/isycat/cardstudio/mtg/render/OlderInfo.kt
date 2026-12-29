@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.card.CardHitMap
 import com.isycat.cardstudio.mtg.model.Design
 import com.isycat.cardstudio.mtg.model.Labels
 import com.isycat.cardstudio.mtg.model.MtgCard
@@ -18,8 +19,8 @@ import org.jetbrains.skia.Color
  * [CollectorLine].
  */
 internal class OlderInfo(private val text: CardText) {
-    /** One line of small print: its part's [key] and [label], and the line laid out. */
-    class Line(val key: String, val label: String, val laid: TextBox.Laid)
+    /** One line of small print: its part's [key] and [label], the line laid out, and where the editor's [rows] are in it. */
+    class Line(val key: String, val label: String, val laid: TextBox.Laid, val rows: List<CardHitMap.Row>)
 
     /** The frame's text [color], and whether its text has a [shadow] (the 1997 and 1993 frames'). */
     class Ink(val color: Int, val shadow: Boolean)
@@ -50,7 +51,7 @@ internal class OlderInfo(private val text: CardText) {
             val pieces = listOf(Piece.Word(CollectorLine.BRUSH, brush), Piece.Space(brush)) + text.line(artist, RunStyle(Fonts.MATRIX_BOLD))
             add(artist(box(EighthLayout.ARTIST, EighthLayout.ARTIST_SIZE).layout(pieces)))
         }
-        legal(card, year)?.let { add(legal(box(EighthLayout.LEGAL, EighthLayout.LEGAL_SIZE), it)) }
+        legal(card, year)?.let { add(legal(card, box(EighthLayout.LEGAL, EighthLayout.LEGAL_SIZE), it)) }
     }
 
     /**
@@ -66,7 +67,7 @@ internal class OlderInfo(private val text: CardText) {
         illustrator(card)?.let {
             add(artist(box(SeventhLayout.ARTIST, SeventhLayout.ARTIST_SIZE, SeventhLayout.ARTIST_SHADOW).layout(it)))
         }
-        legal(card, year)?.let { add(legal(box(SeventhLayout.LEGAL, SeventhLayout.LEGAL_SIZE, SeventhLayout.LEGAL_SHADOW), it)) }
+        legal(card, year)?.let { add(legal(card, box(SeventhLayout.LEGAL, SeventhLayout.LEGAL_SIZE, SeventhLayout.LEGAL_SHADOW), it)) }
     }
 
     /**
@@ -79,16 +80,28 @@ internal class OlderInfo(private val text: CardText) {
         illustrator(card)?.let {
             add(artist(box(OriginalLayout.ARTIST, OriginalLayout.ARTIST_SIZE, OriginalLayout.ARTIST_SHADOW).layout(it)))
         }
-        legal(card, year)?.let { add(legal(box(OriginalLayout.LEGAL, OriginalLayout.LEGAL_SIZE, OriginalLayout.LEGAL_SHADOW), it)) }
+        legal(card, year)?.let { add(legal(card, box(OriginalLayout.LEGAL, OriginalLayout.LEGAL_SIZE, OriginalLayout.LEGAL_SHADOW), it)) }
     }
 
     // The artist after "Illus.", as the 1997 and 1993 frames print it; null for a card with no artist.
     private fun illustrator(card: MtgCard): List<Piece>? =
         card.info.artist.trim().takeIf { it.isNotEmpty() }?.let { text.line("${SeventhLayout.ILLUSTRATOR} $it", RunStyle(Fonts.PLANTIN)) }
 
-    private fun artist(laid: TextBox.Laid) = Line("info", "Artist", laid)
+    private fun artist(laid: TextBox.Laid) = Line("info", "Artist", laid, listOfNotNull(row(InfoRows.ARTIST, laid.items)))
 
-    private fun legal(box: TextBox, line: String) = Line("info:legal", "Legal line", box.layout(text.line(line, RunStyle(Fonts.PLANTIN))))
+    // The collector number is the line's last words.
+    private fun legal(card: MtgCard, box: TextBox, line: String): Line {
+        val laid = box.layout(text.line(line, RunStyle(Fonts.PLANTIN)))
+        val words = card.info.number.split(' ').count { it.isNotBlank() }
+        val rows = listOfNotNull(
+            row(InfoRows.LEGAL, laid.items.dropLast(words)),
+            row(InfoRows.NUMBER, laid.items.takeLast(words)),
+        )
+        return Line("info:legal", "Legal line", laid, rows)
+    }
+
+    private fun row(name: String, items: List<TextBox.Item>) =
+        items.map { it.bounds }.reduceOrNull(TextBox::union)?.let { InfoRows.row(name, it) }
 
     // The legal line with [year] in it, then the collector number; null when the card prints neither.
     private fun legal(card: MtgCard, year: Int): String? {

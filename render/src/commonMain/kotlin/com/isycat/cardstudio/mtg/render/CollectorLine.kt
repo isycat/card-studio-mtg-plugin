@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.mtg.render
 
+import com.isycat.cardstudio.kit.card.CardHitMap
 import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.mtg.model.Labels
 import com.isycat.cardstudio.mtg.model.MtgCard
@@ -27,7 +28,7 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
     // A font drawn [squash] as tall as it sets itself (squashed down onto the baseline), though as wide.
     private class Face(val font: Font, val squash: Float = 1f)
 
-    private class Run(val text: String, face: Face, val x: Float, val baseline: Float) {
+    private class Run(val text: String, face: Face, val x: Float, val baseline: Float, val row: String) {
         val line = Fonts.line(text, face.font)
         private val squash = face.squash
         val bounds: Rect get() = Rect.makeXYWH(x, baseline + line.ascent * squash, line.width, (line.descent - line.ascent) * squash)
@@ -46,6 +47,9 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
     }
 
     private val runs = mutableListOf<Run>()
+
+    // The row of the editor that what's added next is edited in, as [InfoRows] names it.
+    private var row = InfoRows.SET
     private val color = style?.color?.let(CardRenderer::parseColor) ?: Color.WHITE
     private val outline: Float? = if (style?.outline == false) null else M15Layout.INFO_OUTLINE
     private val outlineColor = style?.outlineColor?.let(CardRenderer::parseColor) ?: Color.BLACK
@@ -69,11 +73,13 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
         val set = info.set.trim().uppercase()
         val language = info.language.trim().uppercase()
         if (set.isNotEmpty()) x += add(set, codes, x, middle)
+        row = InfoRows.LANGUAGE
         if (language.isNotEmpty()) x = if (set.isEmpty()) x + add(language, codes, x, middle) else language(language, codes, set, middle)
         val setLanguageWidth = x - M15Layout.INFO_X
         if (x > M15Layout.INFO_X) x += Fonts.line("  ", gotham).width
         val brushX = x
         var artistX = x
+        row = InfoRows.ARTIST
         if (info.artist.isNotBlank()) {
             val bsc = Fonts.font(Fonts.BELEREN_SMALL_CAPS, s + M15Layout.BRUSH_GROWTH)
             x += add(BRUSH, Face(bsc), x, middle - M15Layout.BRUSH_RAISE)
@@ -89,17 +95,23 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
         x = M15Layout.INFO_X
         if ('/' in number) {
             // The older way: the number spread to the set code's width, the letter over the brush, the note after it.
+            row = InfoRows.NUMBER
             x += if (setLanguageWidth > 0f) spread(number, numbers, x, top, setLanguageWidth) else add(number, numbers, x, top)
+            row = InfoRows.LETTER
             if (letter.isNotEmpty()) x = maxOf(x + space, brushX).let { at -> at + add(letter, numbers, at, top) }
+            row = InfoRows.NOTE
             if (note.isNotEmpty()) add(note, numbers, maxOf(x + space, artistX), top)
         } else {
             // Today's way: the letter, then the number at its stop with its digits set a little apart, then the note over
             // the brush.
+            row = InfoRows.LETTER
             if (letter.isNotEmpty()) x += add(letter, numbers, x, top) + M15Layout.INFO_NUMBER_GAP
+            row = InfoRows.NUMBER
             if (number.isNotEmpty()) {
                 x = maxOf(x, M15Layout.INFO_NUMBER_INK_X - numbers.font.inkOf(number.take(1)).left)
                 x += tracked(number, numbers, x, top, M15Layout.NUMBER_TRACKING)
             }
+            row = InfoRows.NOTE
             if (note.isNotEmpty()) add(note, numbers, maxOf(x + space, brushX), top)
         }
 
@@ -115,11 +127,13 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
         val font = Fonts.font(Fonts.PLANTIN, M15Layout.LEGAL_SIZE).apply { scaleX = M15Layout.LEGAL_WIDTH }
         fun baseline(y: Float) = baseline(y, M15Layout.LEGAL_HEIGHT, M15Layout.LEGAL_SIZE) + drop
         var left = M15Layout.LEGAL_RIGHT
+        row = InfoRows.LEGAL
         if (legal.isNotEmpty()) {
             val y = M15Layout.LEGAL_TOP + if (hasPt || licence.isNotEmpty()) M15Layout.LEGAL_PT_SHIFT else 0f
             left -= Fonts.line(legal, font).width
             add(legal, Face(font), left, baseline(y))
         }
+        row = InfoRows.LICENCE
         if (licence.isNotEmpty()) {
             val size = M15Layout.LEGAL_SIZE * if (SMALL_CAPS_LICENCE.containsMatchIn(licence)) M15Layout.LICENCE_CAPS else 1f
             val face = Fonts.font(Fonts.PLANTIN, size).apply { scaleX = M15Layout.LEGAL_WIDTH }
@@ -146,6 +160,11 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
     internal fun boxes(): List<List<Pair<String, Rect>>> =
         runs.groupBy { it.baseline }.entries.sortedBy { it.key }.map { (_, line) -> line.sortedBy { it.x }.map { it.text to it.bounds } }
 
+    /** Where each row of the editor is printed. */
+    val rows: List<CardHitMap.Row> get() = runs.groupBy { it.row }.map { (row, its) ->
+        InfoRows.row(row, its.map { it.bounds }.reduce(TextBox::union))
+    }
+
     /** The box the print covers, or null when there's none. */
     val bounds: Rect? get() = runs.map { it.bounds }.reduceOrNull(TextBox::union)
 
@@ -166,7 +185,7 @@ class CollectorLine(card: MtgCard, year: Int, hasPt: Boolean, style: TextStyle?,
     }
 
     private fun add(text: String, face: Face, x: Float, baseline: Float): Float {
-        val run = Run(text, face, x, baseline)
+        val run = Run(text, face, x, baseline, row)
         runs += run
         return run.line.width
     }

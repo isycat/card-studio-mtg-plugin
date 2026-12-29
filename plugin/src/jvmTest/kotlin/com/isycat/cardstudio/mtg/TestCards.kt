@@ -150,7 +150,7 @@ internal fun MtgCard.session(program: TestProgram = TestProgram(), game: MagicCa
 }
 
 /** Runs [test] on this card's editor in a window. */
-internal fun MtgCard.inEditor(height: Int = 900, test: EditorWindow<MtgCard, BuiltScene>.(EditorSession) -> Unit) {
+internal fun MtgCard.inEditor(height: Int = 900, opensAt: Int = 1440, test: EditorWindow<MtgCard, BuiltScene>.(EditorSession) -> Unit) {
     val session = session()
-    editorWindow(session, cardView(session), height = height) { test(session) }
+    editorWindow(session, cardView(session), height = height, opensAt = opensAt) { test(session) }
 }
