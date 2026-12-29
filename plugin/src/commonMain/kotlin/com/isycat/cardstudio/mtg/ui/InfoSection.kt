@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.isycat.cardstudio.kit.ui.FieldNote
 import com.isycat.cardstudio.kit.ui.PanelField
 import com.isycat.cardstudio.kit.ui.PickOption
 import com.isycat.cardstudio.kit.ui.Picker
@@ -50,10 +49,9 @@ internal fun InfoSection(session: EditorSession, card: MtgCard) {
         PanelField(info.number, { v ->
             info("number") { it.copy(number = v) }
         }, Modifier.weight(1f).partField("info"), placeholder = if (older) "e.g. 43/350" else "e.g. 0123")
-        if (!older) {
-            Spacer(Modifier.width(12.dp))
-            FieldNote("Language")
-            Spacer(Modifier.width(8.dp))
+    }
+    if (!older) {
+        SettingRow("Language") {
             PanelField(info.language, { v ->
                 info("language") { it.copy(language = v.trim().uppercase().take(LANGUAGE_MAX)) }
             }, Modifier.width(LANGUAGE_WIDTH).selectsPart("info"), placeholder = "EN")

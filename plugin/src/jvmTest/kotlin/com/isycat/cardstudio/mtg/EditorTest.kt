@@ -32,6 +32,24 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class EditorTest {
     @Test
+    fun `Tab hides the panels after a click on the card, and F6 goes round them`() = TestCards.elves.inEditor { checkPanelKeys() }
+
+    @Test
+    fun `a double click on a printed field gives its editor the keyboard`() = TestCards.elves.inEditor { checkDoubleClick("name") }
+
+    @Test
+    fun `no field is too narrow for its value in the narrowest columns`() = TestCards.elves.inEditor(height = 2400) {
+        assertEquals(emptyList(), crampedFields())
+        screenshot("narrowest-panels")
+    }
+
+    @Test
+    fun `the symbols open beside their panel`() = TestCards.elves.inEditor {
+        checkSymbolPicker("Insert a symbol")
+        screenshot("symbols")
+    }
+
+    @Test
     fun `a card is shown as it's printed, and typing in a panel changes it`() = TestCards.elves.withArt().inEditor { session ->
         screenshot("creature")
         onAllNodes(hasSetTextAction() and hasText("Llanowar Elves")).onFirst().performTextReplacement("Fyndhorn Elves")
@@ -49,9 +67,9 @@ class EditorTest {
 
     @Test
     fun `a click on a printed field edits it there`() {
-        TestCards.elves.inEditor { opensEach(it, "flavor") }
+        TestCards.elves.inEditor { opensEach("flavor") }
         TestCards.archivist.inEditor { session ->
-            opensEach(session, "name", "cost", "type", "rules", "pt", "set", "info")
+            opensEach("name", "cost", "type", "rules", "pt", "set", "info")
             clickOnCard("cost")
             screenshot("on-card-cost")
         }
@@ -61,14 +79,14 @@ class EditorTest {
     @Test
     fun `an empty field is edited where it would print`() {
         TestCards.elves.copy(name = "", cost = "", type = "", rules = "", flavor = "", pt = "").inEditor {
-            opensEach(it, "name", "cost", "type", "rules")
+            opensEach("name", "cost", "type", "rules")
         }
-        TestCards.elves.copy(pt = "").inEditor { opensEach(it, "pt") }
-        TestCards.elves.copy(flavor = "").inEditor { opensEach(it, "flavor") }
-        TestCards.walker.copy(loyalty = "").inEditor { opensEach(it, "loyalty") }
-        TestCards.saga.copy(rules = "").inEditor { opensEach(it, "rules") }
+        TestCards.elves.copy(pt = "").inEditor { opensEach("pt") }
+        TestCards.elves.copy(flavor = "").inEditor { opensEach("flavor") }
+        TestCards.walker.copy(loyalty = "").inEditor { opensEach("loyalty") }
+        TestCards.saga.copy(rules = "").inEditor { opensEach("rules") }
         val doors = TestCards.room.copy(name = "", rules = "", adventure = Adventure("", "", "Enchantment — Room", ""))
-        doors.inEditor { opensEach(it, "name", "adventure:name", "adventure:cost") }
+        doors.inEditor { opensEach("name", "adventure:name", "adventure:cost") }
     }
 
     @Test
@@ -97,9 +115,9 @@ class EditorTest {
 
     @Test
     fun `what a face prints of the other is edited there`() {
-        TestCards.doubleFaced.inEditor { opensEach(it, "pt:back") }
+        TestCards.doubleFaced.inEditor { opensEach("pt:back") }
         TestCards.modal.inEditor {
-            opensEach(it, "flipside")
+            opensEach("flipside")
             clickOnCard("flipside")
             screenshot("modal-tab")
         }
@@ -157,12 +175,5 @@ class EditorTest {
         onNodeWithTag(PREVIEW_TAG).performMouseInput { click(session.view.toScreen(box).center) }
         waitForIdle()
         assertEquals(field, session.editor.onCard.field, "the field a click on $key opened")
-    }
-
-    private fun EditorWindow<*, *>.opensEach(session: EditorSession, vararg fields: String) = fields.forEach {
-        clickOnCard(it)
-        assertEquals(it, session.editor.onCard.field, "the field a click on $it opened")
-        session.editor.onCard.close()
-        waitForIdle()
     }
 }

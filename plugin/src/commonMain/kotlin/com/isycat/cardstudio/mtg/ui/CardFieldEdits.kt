@@ -56,11 +56,11 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
                     }
                 }
             "rules" ->
-                panel(rulesLabel(layout), 420.dp, hint = LINES) {
+                panel(rulesLabel(layout), 420.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(card.rules, { v -> editor.edit("rules") { it.copy(rules = v) } }, icons, fills(), singleLine = false)
                 }
             "flavor" ->
-                panel("Flavour", 420.dp, hint = LINES) {
+                panel("Flavour", 420.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(card.flavor, { v ->
                         editor.edit("flavor") { it.copy(flavor = v) }
                     }, icons, fills(), singleLine = false, symbols = false)
@@ -78,8 +78,8 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
                         editor.edit("loyalty") { it.copy(loyalty = v) }
                     }, fills(), placeholder = "e.g. 4", onSubmit = onClose)
                 }
-            "set", "info" -> panel("Set and collector line", 440.dp, hint = LINES) { InfoSection(session, card) }
-            "watermark" -> panel("Watermark", 380.dp, hint = LINES) { MarksGroup(session, card) }
+            "set", "info" -> panel("Set and collector line", 440.dp) { InfoSection(session, card) }
+            "watermark" -> panel("Watermark", 380.dp, hint = OnCardEdit.ESCAPE_FINISHES) { MarksGroup(session, card) }
             "color-indicator" ->
                 panel("Colours", 360.dp, hint = null) {
                     Unlabelled {
@@ -113,7 +113,7 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
                     }
                 }
             "rules" ->
-                panel("Rules text", 420.dp, hint = LINES) {
+                panel("Rules text", 420.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(spell.rules, { v -> set { it.copy(rules = v) } }, icons, fills(), singleLine = false)
                 }
             else -> null
@@ -131,7 +131,7 @@ internal class CardFieldEdits(private val session: EditorSession) : OnCardFields
                         editor.edit("pt:back", whole = true) { it.copy(back = it.back?.copy(pt = v)) }
                     }, fills(), placeholder = "e.g. 2/2", onSubmit = onClose)
                 }
-            "flipside" -> panel("Other face's tab", 420.dp, hint = LINES) { FlipsideGroup(session, card, icons) }
+            "flipside" -> panel("Other face's tab", 420.dp, hint = OnCardEdit.ESCAPE_FINISHES) { FlipsideGroup(session, card, icons) }
             else -> null
         }
     }
@@ -154,13 +154,10 @@ private fun rulesLabel(layout: String): String = when {
     else -> "Rules text"
 }
 
-private fun panel(label: String, width: Dp, hint: String? = TYPING, content: @Composable ColumnScope.() -> Unit) =
+private fun panel(label: String, width: Dp, hint: String? = OnCardEdit.ENTER_FINISHES, content: @Composable ColumnScope.() -> Unit) =
     OnCardEdit.Panel(label, hint, width, content)
 
 private fun fills(): Modifier = Modifier.fillMaxWidth()
 
 // A mana cost's editor holds the mana symbols under its field: the symbol menu's width and the editor's padding.
 private val COST_WIDTH = 340.dp
-
-private const val TYPING = "Enter to finish"
-private const val LINES = "Esc to finish"
