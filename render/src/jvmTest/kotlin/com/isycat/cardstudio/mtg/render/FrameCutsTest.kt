@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.mtg.render
 
 import com.isycat.cardstudio.mtg.render.frame.FrameLayer
+import com.isycat.cardstudio.mtg.render.frame.NearestFrames
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,11 +33,13 @@ class FrameCutsTest {
         assertEquals(index.text(), FrameCuts.Index.parse(index.text()).text())
     }
 
+    // What stands in for a frame no card has is cut as it is drawn.
     @Test
     fun `the bundled index has every layer the frame picker can make`() {
         val frames = FrameCombinations.frames(FrameCombinations.seeds(listOf(File("../samples"))))
         val unlisted = frames.flatMap { f -> f.layers.map { it to f.era } }.distinct().filter { (layer, era) ->
-            layer.copy == null && FrameCuts.Index.BUNDLED.entry(layer, FrameGrades.BUNDLED.at(era)) == null
+            layer.copy == null && layer.src !in NearestFrames.pictures &&
+                FrameCuts.Index.BUNDLED.entry(layer, FrameGrades.BUNDLED.at(era)) == null
         }
         assertTrue(unlisted.isEmpty(), "not cut (run gradlew :render:frameCuts): ${unlisted.take(UNLISTED_SHOWN)}")
     }

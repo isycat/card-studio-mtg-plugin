@@ -18,9 +18,9 @@ import org.jetbrains.skia.Surface
 
 /**
  * Stacks a frame's layers into one picture at the card's own size, from the layers cut ahead of time ([FrameCuts]): each
- * layer's cut is drawn over the ones below it, as opaque as the layer is, or cuts them away, for an erase layer. Nothing
- * is cut to masks or graded here; [cuts] says which cut each layer is, with [grades]' grade. A patch copies a part of
- * the frame stacked under it. Frames are kept by their layers, so editing a card's text doesn't stack its frame again.
+ * layer's cut is drawn over the ones below it, as opaque as the layer is, or cuts them away, for an erase layer. [cuts]
+ * says which cut each layer is, with [grades]' grade; a layer it doesn't list is cut and graded here
+ * ([LayerDrawing]). A patch copies a part of the frame stacked under it. Frames are kept by their layers, so editing a card's text doesn't stack its frame again.
  */
 class FrameCompositor(
     private val pack: AssetPack,
@@ -28,16 +28,12 @@ class FrameCompositor(
     private val cuts: FrameCuts.Index = FrameCuts.Index.BUNDLED,
 ) {
     private val cache = RecentlyUsed<List<FrameLayer>, Image?>(CACHED)
+    private val drawing = LayerDrawing(pack, grades)
     private val building = ConcurrentMap<List<FrameLayer>, Any>()
 
-    /**
-     * The pictures [layers] (top first) need that the pack doesn't have (and isn't fetching): their cuts, or the
-     * picture of a layer that has no cut.
-     */
-    fun missing(layers: List<FrameLayer>): List<String> =
-        layers.filter { it.copy == null && cuts.of(it, grades) == null }.map { it.src }.distinct() +
-            cutsOf(layers).filter { pack.cut(it) == null && !pack.isFetching(it) } +
-            masksOf(layers).filter { pack.image(it) == null && !pack.isFetching(it) }
+    /** The files [layers] (top first) are drawn from that the pack doesn't have (and isn't fetching). */
+    fun missing(layers: List<FrameLayer>): List<String> = cutsOf(layers).filter { pack.cut(it) == null && !pack.isFetching(it) } +
+        picturesOf(layers).filter { pack.image(it) == null && !pack.isFetching(it) }
 
     /**
      * [layers] (top first) stacked into one card-sized picture, or null when none of them could be drawn. While some of
@@ -71,18 +67,24 @@ class FrameCompositor(
     // Whether every picture [layers] draw has arrived, or never will. Asking for each fetches all those not here at once.
     private fun allHere(layers: List<FrameLayer>): Boolean {
         val cutFiles = cutsOf(layers)
-        val masks = masksOf(layers)
+        val pictures = picturesOf(layers)
         cutFiles.forEach { pack.cut(it) }
-        masks.forEach { pack.image(it) }
-        return (cutFiles + masks).none(pack::isFetching)
+        pictures.forEach { pack.image(it) }
+        return (cutFiles + pictures).none(pack::isFetching)
     }
 
     // The cuts [layers] draw, by their files in the pack.
     private fun cutsOf(layers: List<FrameLayer>): List<String> =
         layers.mapNotNull { layer -> cuts.of(layer, grades)?.file?.takeIf { it != FrameCuts.NOTHING } }.distinct()
 
-    // The masks [layers]' patches are cut to.
-    private fun masksOf(layers: List<FrameLayer>): List<String> = layers.filter { it.copy != null }.flatMap { it.masks }.distinct()
+    // The pack's own pictures [layers] draw: a patch's masks, and all of a layer that has not been cut ahead of time.
+    private fun picturesOf(layers: List<FrameLayer>): List<String> = layers.flatMap { layer ->
+        when {
+            layer.copy != null -> layer.masks
+            cuts.of(layer, grades) == null -> drawing.files(layer)
+            else -> emptyList()
+        }
+    }.distinct()
 
     // The surface, and each snapshot a patch copies from, are closed once drawn, so their pixels are freed at once rather
     // than when the garbage collector next runs. The frame's own snapshot keeps its pixels. Skia's managed types are not
@@ -122,7 +124,7 @@ class FrameCompositor(
     // The cut is put over the frame as a layer of its own is, so the frame's pixels come out as they did when each
     // layer was cut here.
     private fun drawCut(c: Canvas, layer: FrameLayer): Boolean {
-        val cut = cuts.of(layer, grades) ?: return false
+        val cut = cuts.of(layer, grades) ?: return drawing.draw(c, layer)
         if (cut.file == FrameCuts.NOTHING) return true
         val image = pack.cut(cut.file) ?: return false
         val left = cut.left.toFloat()

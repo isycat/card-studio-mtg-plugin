@@ -3,14 +3,15 @@ package com.isycat.cardstudio.mtg.editor
 import com.isycat.cardstudio.kit.platform.oneThread
 import com.isycat.cardstudio.kit.platform.pause
 import com.isycat.cardstudio.kit.platform.pauseWhenDue
+import com.isycat.cardstudio.kit.ui.CardFrame
 import com.isycat.cardstudio.mtg.model.Face
 import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.render.CardRenderer
 import com.isycat.cardstudio.mtg.render.CardScene
 import com.isycat.cardstudio.mtg.render.FrameCuts
 
-/** A rendered face: the face as a card ([card]), its [scene], and whether the frame pack is missing ([frameMissing]). */
-class BuiltScene(val card: MtgCard, val scene: CardScene, val frameMissing: Boolean)
+/** A rendered face: the face as a card ([card]), its [scene], and what [frame] it is drawn with. */
+class BuiltScene(val card: MtgCard, val scene: CardScene, val frame: CardFrame)
 
 /** Renders card faces for the preview and exports. [build] must run on the scene thread (the kit's SceneBuilder). */
 class SceneRenderer(private val art: ArtStore) {
@@ -35,8 +36,13 @@ class SceneRenderer(private val art: ArtStore) {
         val scene = prepared?.takeIf { it.first === card && it.second == face }?.third ?: renderer.scene(card, art, face = face)
         prepared = null
         val shown = card.face(face)
-        val frameMissing = !shown.misc.hideFrame && scene.missing.any { it.startsWith(FRAMES) || it.startsWith(FrameCuts.DIR) }
-        return BuiltScene(shown, scene, frameMissing)
+        val missing = scene.missing.filter { it.startsWith(FRAMES) || it.startsWith(FrameCuts.DIR) }
+        val frame = when {
+            shown.misc.hideFrame -> CardFrame.Own
+            missing.isNotEmpty() -> CardFrame.Missing(missing)
+            else -> renderer.borrowed(card, face)?.let(CardFrame::Borrowed) ?: CardFrame.Own
+        }
+        return BuiltScene(shown, scene, frame)
     }
 
     private companion object {

@@ -13,6 +13,7 @@ import com.isycat.cardstudio.mtg.model.BasicLands
 import com.isycat.cardstudio.mtg.model.CardElement
 import com.isycat.cardstudio.mtg.model.CardLayouts
 import com.isycat.cardstudio.mtg.model.ClassLevels
+import com.isycat.cardstudio.mtg.model.Design
 import com.isycat.cardstudio.mtg.model.Face
 import com.isycat.cardstudio.mtg.model.FaceIcons
 import com.isycat.cardstudio.mtg.model.Flipside
@@ -35,6 +36,7 @@ import com.isycat.cardstudio.mtg.render.frame.M15Frames
 import com.isycat.cardstudio.mtg.render.frame.M15Layout
 import com.isycat.cardstudio.mtg.render.frame.ModalFrames
 import com.isycat.cardstudio.mtg.render.frame.ModalLayout
+import com.isycat.cardstudio.mtg.render.frame.NearestFrames
 import com.isycat.cardstudio.mtg.render.frame.OriginalFrames
 import com.isycat.cardstudio.mtg.render.frame.PlaneswalkerFrames
 import com.isycat.cardstudio.mtg.render.frame.PlaneswalkerLayout
@@ -247,8 +249,30 @@ class CardRenderer(private val pack: AssetPack, private val grades: FrameGrades 
         add(boxes, if (splits(card)) "Frame boxes" else CardElement.FRAME.displayName)
     }
 
-    // The layers of [scene]'s card's frame, top first, as its layout has them (glass, for a see-through frame).
-    private fun layersOf(scene: SceneParts): List<FrameLayer> {
+    /**
+     * What [whole]'s [face] is drawn with where there is no picture of the frame it asks for, in words; null when its frame
+     * is its own.
+     */
+    fun borrowed(whole: MtgCard, face: Face = Face.FRONT): String? {
+        val scene = partsOf(whole, face)
+        val card = scene.card
+        if (card.misc.hideFrame) return null
+        val layers = askedLayers(scene)
+        // A type line alone asks for no look its layout does not have: real cards of those layouts print without it.
+        val style = M15Frames.styleOf(card)
+        return NearestFrames.borrowed(layers) ?: when {
+            scene.seventh || scene.original || layers.any { "/${style.path}/" in it.src } -> null
+            style == M15Frames.Style.NYX && card.design.enchantment == true -> "the same frame without Nyx stars"
+            style == M15Frames.Style.SNOW && card.design.snow == true -> "the same frame without snow"
+            else -> null
+        }
+    }
+
+    // The layers of [scene]'s card's frame, top first, each with a picture there is.
+    private fun layersOf(scene: SceneParts): List<FrameLayer> = NearestFrames.of(askedLayers(scene))
+
+    // The layers [scene]'s card asks for, top first, as its layout has them (glass, for a see-through frame).
+    private fun askedLayers(scene: SceneParts): List<FrameLayer> {
         val card = scene.card
         val layers = when {
             card.misc.hideFrame -> emptyList()

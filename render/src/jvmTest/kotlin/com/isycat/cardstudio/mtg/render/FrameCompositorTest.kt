@@ -57,9 +57,14 @@ class FrameCompositorTest {
     }
 
     @Test
-    fun `a layer with no cut is missing, as its picture`() {
-        val frames = FrameCompositor(AssetPack(emptyList()), FrameGrades.NONE, FrameCuts.Index(emptyMap()))
-        assertEquals(listOf("img/frames/m15/new/w.png"), frames.missing(listOf(title)))
+    fun `a layer with no cut is drawn from its picture, cut to its mask`() {
+        val none = FrameCuts.Index(emptyMap())
+        val missing = FrameCompositor(AssetPack(emptyList()), FrameGrades.NONE, none).missing(listOf(title))
+        assertEquals(listOf(title.src) + title.masks, missing)
+        val files = mapOf(title.src to png(40, 40, RED), title.masks.single() to png(40, 40, HALF_RED))
+        val frames = FrameCompositor(AssetPack(listOf(AssetPack.Root { files[it] })), FrameGrades.NONE, none)
+        assertEquals(emptyList(), frames.missing(listOf(title)))
+        assertEquals(0x80800000.toInt(), pixel(assertNotNull(frames.compose(listOf(title))), 900, 900), "half red, its red by its alpha")
     }
 
     @Test

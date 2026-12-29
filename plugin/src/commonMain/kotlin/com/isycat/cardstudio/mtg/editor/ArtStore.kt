@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.mtg.editor
 
 import com.isycat.cardstudio.kit.editor.PictureStore
+import com.isycat.cardstudio.kit.pictures.SiteLoading
 import com.isycat.cardstudio.mtg.model.ArtLayer
 import com.isycat.cardstudio.mtg.model.CardCodec
 import com.isycat.cardstudio.mtg.model.MtgCard
@@ -29,7 +30,7 @@ class ArtStore(val pack: AssetPack, files: FileStore, scope: CoroutineScope) :
     suspend fun <T> withAll(card: MtgCard, draw: suspend () -> T): T {
         load(card)
         var drawn = draw()
-        while (pack.awaitFetches()) drawn = draw()
+        while (SiteLoading.needed(pack::awaitFetches)) drawn = draw()
         return drawn
     }
 

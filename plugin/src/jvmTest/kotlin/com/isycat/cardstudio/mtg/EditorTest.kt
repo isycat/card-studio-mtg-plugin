@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.isycat.cardstudio.kit.testing.EditorWindow
+import com.isycat.cardstudio.kit.ui.CardFrame
 import com.isycat.cardstudio.kit.ui.PREVIEW_TAG
 import com.isycat.cardstudio.mtg.model.Adventure
 import com.isycat.cardstudio.mtg.model.ArtLayer
@@ -25,6 +26,7 @@ import com.isycat.cardstudio.mtg.model.MtgCard
 import com.isycat.cardstudio.mtg.plugin.EditorSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** The editor in a window. Each test saves how it looks into `build/screenshots`. */
@@ -143,7 +145,7 @@ class EditorTest {
     fun `without frames the editor says so and asks for their directory`() {
         val old = TestCards.elves.copy(design = Design(frame = Design.FRAME_1997))
         old.inEditor {
-            assertTrue(drawn().frameMissing)
+            assertIs<CardFrame.Missing>(drawn().frame)
             onNodeWithText("Frames directory…").assertExists()
             screenshot("no-frames")
         }
